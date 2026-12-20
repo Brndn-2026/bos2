@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>BOS</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background-color: #000000;
+                text-align: center;
+                margin-top: 50px;
+            }
+            h1 {
+                color: #ffffff;
+            }
+            p {
+                color: #ffffff;
+            }
+            progress::-webkit-progress-bar {
+                background-color: #ffffff; 
+            }
+            progress {
+                width: 50%;
+                height: 20px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- make the title named bos with tiny web version and  a progress bar -->
+        <h1>BOS</h1>
+        <p>Web Version</p>
+        <progress value="0" max="100"></progress>
+    </body>
+    <script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.8/dist/js.cookie.min.js"></script>
+
+<script>
+  const progress = document.querySelector('progress');
+  let value = 0;
+  const interval = setInterval(() => {
+    value += 1;
+    progress.value = value;
+    if (value >= 100) {
+      clearInterval(interval);
+      // 2. Use Cookies (plural) and === for comparison
+      if (Cookies.get('issignedin') === 'true') {
+        window.location.href = 'desktop.html';
+      } else {
+        window.location.href = 'login.html';
+      }
+    }
+  }, 100);
+</script>
+</html>

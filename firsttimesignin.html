@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BOS - First Time Sign In</title>
+  <style>
+    body {
+      background: url('https://br-lively-shape-befxmkau.storage.c-9.us-east-2.aws.neon.tech/assets/setupimg.png') no-repeat center center fixed;
+      background-size: cover;
+      color: #ffffff;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+    p {
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Welcome to BOS!</h1>
+    <p>This is the first time sign-in page.</p>
+    <p>We are setting up your account/computer for the first time.</p>
+  </div>
+</body>
+<script>
+  const cookieScript = document.createElement('script');
+  cookieScript.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/js-cookie@3.0.8/dist/js.cookie.min.js';
+  
+  cookieScript.onload = async () => {
+    console.log('First time sign-in page loaded.');
+    const email = Cookies.get('useremail');
+
+    if (!email) {
+      console.error('No useremail cookie found. Redirecting to login...');
+      window.location.href = 'login.html';
+      return;
+    }
+
+    // 1. Save initial setup data
+    const initialData = {
+      firstTimeSignInDate: new Date().toISOString(),
+      userId: crypto.randomUUID(),
+      email: email
+    };
+    localStorage.setItem('data', JSON.stringify(initialData));
+
+    const encodedEmail = encodeURIComponent(email);
+
+    try {
+      // 2. POST the new userId so the server registers this user
+      const postRes = await fetch(`/api/user-data/${encodedEmail}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ userId: initialData.userId })
+      });
+
+      if (postRes.ok) {
+        const postData = await postRes.json();
+        const current = JSON.parse(localStorage.getItem('data')) || {};
+        localStorage.setItem('data', JSON.stringify({ ...current, ...postData }));
+      }
+
+      // 3. GET the full cloud data (bmail, storage limits, etc.) after POST finishes
+      const getRes = await fetch(`/api/user-data/${encodedEmail}`);
+      if (getRes.ok) {
+        const cloudData = await getRes.json();
+        const current = JSON.parse(localStorage.getItem('data')) || {};
+        localStorage.setItem('data', JSON.stringify({ ...current, ...cloudData }));
+      }
+    } catch (err) {
+      console.error('Failed to sync user data:', err);
+    } finally {
+      // 4. Redirect to desktop.html once all requests and storage updates finish
+      window.location.href = 'desktop.html';
+    }
+  };
+
+  document.head.appendChild(cookieScript);
+</script>
+</html>

@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BOS - Desktop</title>
+    <link rel="stylesheet" href="desktop.css">
+</head>
+
+<body>
+<div class="container">
+
+    <!-- TOP BAR -->
+    <div class="top-bar">
+        <button class="menu-button">Menu</button>
+        <button class="settings-button">Settings</button>
+        <button class="logout-button">Logout</button>
+        <button class="wifi-button">Wifi</button>
+
+        <p1>
+            <script>
+                const timeDisplay = document.querySelector('p1');
+
+                function updateTime() {
+                    timeDisplay.textContent = new Date().toLocaleString();
+                }
+
+                updateTime();
+                setInterval(updateTime, 1000);
+            </script>
+        </p1>
+    </div>
+
+    <!-- DESKTOP -->
+    <div class="desktop-content">
+        <h1>Welcome to the Desktop</h1>
+
+        <button class="file-explorer-button">
+            <img src="https://br-lively-shape-befxmkau.storage.c-9.us-east-2.aws.neon.tech/assets/fileexplorer.png"
+                 alt="File Explorer" width="32" height="28">
+            File Explorer
+        </button>
+
+        <button class="settings-button">
+            <img src="https://br-lively-shape-befxmkau.storage.c-9.us-east-2.aws.neon.tech/assets/settings.png"
+                 alt="Settings" width="32" height="28">
+            Settings
+        </button>
+    </div>
+
+    <!-- FILE EXPLORER -->
+    <div id="file-explorer-app" style="display:none;">
+
+        <section class="file-explorer-section">
+
+            <div class="file-explorer-title">
+                File Explorer
+
+                <button class="close-file-explorer-button">Close</button>
+                <button class="minimize-file-explorer-button">Minimize</button>
+                <button class="maximize-file-explorer-button">Maximize</button>
+            </div>
+
+            <div class="file-explorer-body">
+
+                <!-- SIDEBAR -->
+                <div class="file-explorer-sidebar">
+                    <ul>
+                        <li><a href="#" onclick="openSection('Documents'); return false;">Documents</a></li>
+                        <li><a href="#" onclick="openSection('Downloads'); return false;">Downloads</a></li>
+                        <li><a href="#" onclick="openSection('Pictures'); return false;">Pictures</a></li>
+                        <li><a href="#" onclick="openSection('Videos'); return false;">Videos</a></li>
+                        <li><a href="#" onclick="openSection('Music'); return false;">Music</a></li>
+                        <li><a href="#" onclick="openSection('Cloud'); return false;">Cloud</a></li>
+                    </ul>
+                </div>
+
+                <!-- MAIN CONTENT -->
+                <div class="file-explorer-main">
+
+                    <div class="documents-section" style="display:none;">
+                        <h3>Documents</h3>
+                    </div>
+
+                    <div class="downloads-section" style="display:none;">
+                        <h3>Downloads</h3>
+                    </div>
+
+                    <div class="pictures-section" style="display:none;">
+                        <h3>Pictures</h3>
+                    </div>
+
+                    <div class="videos-section" style="display:none;">
+                        <h3>Videos</h3>
+                    </div>
+
+                    <div class="music-section" style="display:none;">
+                        <h3>Music</h3>
+                    </div>
+
+                    <div class="cloud-section" style="display:none;">
+                        <h3>Cloud</h3>
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="settings-app" style="display:none;">
+
+        <div class="settings-title">
+            <h2>Settings</h2>
+
+            <button class="close-settings-button">Close</button>
+            <button class="minimize-settings-button">Minimize</button>
+            <button class="maximize-settings-button">Maximize</button>
+        </div>
+
+        <!-- SETTINGS SIDEBAR -->
+        <div class="settings-sidebar">
+            <ul>
+                <li><a href="#" onclick="openSection2('General'); return false;">General</a></li>
+                <li><a href="#" onclick="openSection2('Account'); return false;">Account</a></li>
+                <li><a href="#" onclick="openSection2('Appearance'); return false;">Appearance</a></li>
+                <li><a href="#" onclick="openSection2('Privacy'); return false;">Privacy</a></li>
+                <li><a href="#" onclick="openSection2('Advanced'); return false;">Advanced</a></li>
+                <li><a href="#" onclick="openSection2('About'); return false;">About</a></li>
+            </ul>
+        </div>
+
+        <!-- SETTINGS CONTENT -->
+        <div class="settings-content">
+
+            <div class="general-section" style="display:none;">
+                <h3>General</h3>
+            </div>
+
+            <div class="account-section" style="display:none;">
+                <h3>Account</h3>
+                <p>Manage your account settings here.</p>
+                <p>Warning: Error! API couldn't be reached. Reason: 404 Not Found</p>
+            </div>
+
+            <div class="appearance-section" style="display:none;">
+                <h3>Appearance</h3>
+            </div>
+
+            <div class="privacy-section" style="display:none;">
+                <h3>Privacy</h3>
+            </div>
+
+            <div class="advanced-section" style="display:none;">
+                <h3>Advanced</h3>
+            </div>
+
+            <div class="about-section" style="display:none;">
+                <h3>About</h3>
+                <p>BOS Desktop Version 1.0</p>
+                <p>© 2026 BOS. All rights reserved.</p>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.8/dist/js.cookie.min.js"></script>
+<script src="desktop.js"></script>
+
+</body>
+</html>

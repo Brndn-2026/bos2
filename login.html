@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BOS - Sign In</title>
+  <style>
+    body {
+      background: #0d1117;
+      color: #ffffff;
+      font-family: system-ui, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #161b22;
+      padding: 32px;
+      border-radius: 8px;
+      border: 1px solid #30363d;
+      width: 320px;
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      box-sizing: border-box;
+    }
+    input { background: #0d1117; color: #fff; }
+    button { background: #0022e5; color: #000; font-weight: bold; cursor: pointer; border: none; }
+    .btn-secondary { background: #21262d; color: #fff; border: 1px solid #30363d; }
+    .divider { margin: 16px 0; color: #8b949e; font-size: 0.85rem; }
+    #verify-box { display: none; }
+    #status { margin-top: 12px; font-size: 0.9rem; color: #ff7b72; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>BOS</h1>
+
+    <div id="auth-box">
+      <button type="button" id="github-btn" class="btn-secondary">Continue with GitHub</button>
+      <div class="divider">or</div>
+
+      <form id="auth-form">
+        <input type="email" id="email" placeholder="Email" required />
+        <input type="password" id="password" placeholder="Password" required />
+        <button type="submit">Sign In</button>
+        <button type="button" id="signup-btn" class="btn-secondary">Create Account</button>
+      </form>
+    </div>
+
+    <div id="verify-box">
+      <p style="font-size: 0.9rem; color: #8b949e;">Enter the 6-digit code sent to your email:</p>
+      <form id="verify-form">
+        <input type="text" id="otp-code" placeholder="123456" maxlength="6" required />
+        <button type="submit">Verify Email</button>
+        <button type="button" id="resend-btn" class="btn-secondary">Resend Code</button>
+      </form>
+    </div>
+
+    <p id="status"></p>
+  </div>
+
+  <script>
+    const cookieScript = document.createElement('script');
+    cookieScript.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/js-cookie@3.0.8/dist/js.cookie.min.js';
+    document.head.appendChild(cookieScript);
+  </script>
+
+  <script type="module">
+    const { createAuthClient } = await import(
+    'https://esm.sh/@neon/auth'
+);
+
+    // Paste your Neon Auth URL here:
+    const auth = createAuthClient('https://ep-green-truth-beefnfrj.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth');
+    const status = document.getElementById('status');
+    const authBox = document.getElementById('auth-box');
+    const verifyBox = document.getElementById('verify-box');
+    let pendingEmail = '';
+
+    function completeLogin(userEmail) {
+      Cookies.set('issignedin', 'true');
+      if (userEmail) {
+        Cookies.set('useremail', userEmail);
+      }
+      window.location.href = 'desktop.html';
+    }
+
+    // 1. Check if returning from GitHub OAuth redirect with an active session
+    const existingSession = await auth.getSession();
+    if (existingSession?.data?.session) {
+      completeLogin(existingSession.data.user?.email);
+    }
+
+    // 2. GitHub OAuth Sign-In
+    document.getElementById('github-btn').addEventListener('click', async () => {
+      status.textContent = 'Redirecting to GitHub...';
+      const { error } = await auth.signIn.social({
+        provider: 'github',
+        callbackURL: window.location.href,
+      });
+      if (error) status.textContent = error.message;
+    });
+
+    // 3. Email Sign-In
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = 'Signing in...';
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const { data, error } = await auth.signIn.email({ email, password });
+      if (error) {
+        status.textContent = error.message;
+        return;
+      }
+
+      if (data?.user && !data.user.emailVerified) {
+        pendingEmail = email;
+        authBox.style.display = 'none';
+        verifyBox.style.display = 'block';
+        status.textContent = 'Please verify your email first.';
+      } else {
+        completeLogin(email);
+      }
+    });
+
+    // 4. Email Sign-Up
+    document.getElementById('signup-btn').addEventListener('click', async () => {
+      status.textContent = 'Creating account...';
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      const { error } = await auth.signUp.email({
+        email,
+        password,
+        name: email.split('@')[0],
+      });
+
+      if (error) {
+        status.textContent = error.message;
+        return;
+      }
+
+      pendingEmail = email;
+      authBox.style.display = 'none';
+      verifyBox.style.display = 'block';
+      status.style.color = '#00e599';
+      status.textContent = 'Verification code sent!';
+    });
+
+    // 5. Verify 6-Digit Email OTP Code
+    document.getElementById('verify-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.style.color = '#ff7b72';
+      status.textContent = 'Verifying code...';
+      const otp = document.getElementById('otp-code').value.trim();
+
+      const { error } = await auth.emailOtp.verifyEmail({
+        email: pendingEmail,
+        otp,
+      });
+
+      if (error) {
+        status.textContent = error.message;
+      } else {
+        completeLogin(pendingEmail);
+      }
+    });
+
+    // 6. Resend Code
+    document.getElementById('resend-btn').addEventListener('click', async () => {
+      const { error } = await auth.emailOtp.sendVerificationOtp({
+        email: pendingEmail,
+        type: 'email-verification',
+      });
+      status.style.color = error ? '#ff7b72' : '#00e599';
+      status.textContent = error ? error.message : 'New code sent!';
+    });
+  </script>
+</body>
+</html>

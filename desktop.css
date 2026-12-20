@@ -1,0 +1,528 @@
+
+/* ==========================================
+   BOS DESKTOP
+========================================== */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    user-select: none;
+}
+
+body {
+    height: 100vh;
+    background: radial-gradient(
+        circle at top right,
+        #0743e7,
+        #000000 53%,
+        #680f74
+    );
+    color: #ffffff;
+    overflow: hidden;
+}
+
+.container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ==========================================
+   TOP BAR
+========================================== */
+
+.top-bar {
+    height: 44px;
+    flex-shrink: 0;
+    background: rgba(22, 27, 34, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 2000;
+}
+
+.top-bar button {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e6edf3;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.top-bar button:hover {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.menu-button {
+    background: #00e599 !important;
+    color: #05070a !important;
+    font-weight: 700;
+    border: none !important;
+}
+
+.logout-button:hover {
+    background: rgba(255, 123, 114, 0.2) !important;
+    border-color: #ff7b72 !important;
+    color: #ff7b72 !important;
+}
+
+/* Clock */
+
+.top-bar p1 {
+    margin-left: auto;
+    font-size: 0.85rem;
+    color: #c9d1d9;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================
+   DESKTOP CONTENT
+========================================== */
+
+.desktop-content {
+    flex: 1;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.desktop-content h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.desktop-content button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 116px;
+    padding: 12px 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: 0.15s ease;
+}
+
+.desktop-content button:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.desktop-content button img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+}
+
+/* ==========================================
+   FILE EXPLORER WINDOW
+========================================== */
+
+#file-explorer-app {
+    display: none;
+    position: absolute;
+    top: 12%;
+    left: 12%;
+    width: 76%;
+    height: 76%;
+    min-width: 350px;
+    min-height: 250px;
+    background: rgba(20, 25, 35, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+    z-index: 100;
+}
+
+.file-explorer-section {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.file-explorer-title {
+    height: 45px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    background: rgba(35, 42, 55, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    font-weight: 600;
+    cursor: grab;
+    touch-action: none;
+}
+
+.file-explorer-title:active {
+    cursor: grabbing;
+}
+
+.file-explorer-title button {
+    padding: 5px 10px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.file-explorer-title button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.file-explorer-title button:first-of-type {
+    margin-left: auto;
+}
+
+.close-file-explorer-button:hover {
+    background: #d93636 !important;
+}
+
+/* ==========================================
+   FILE EXPLORER BODY
+========================================== */
+
+.file-explorer-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.file-explorer-sidebar {
+    width: 180px;
+    flex-shrink: 0;
+    padding: 12px;
+    background: rgba(15, 20, 30, 0.85);
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    overflow-y: auto;
+}
+
+.file-explorer-sidebar ul {
+    list-style: none;
+}
+
+.file-explorer-sidebar li {
+    margin-bottom: 6px;
+}
+
+.file-explorer-sidebar a {
+    display: block;
+    padding: 10px;
+    color: #dce5f0;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: 0.15s ease;
+}
+
+.file-explorer-sidebar a:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #00e599;
+}
+
+.file-explorer-main {
+    flex: 1;
+    min-width: 0;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.file-explorer-main h3 {
+    margin-bottom: 18px;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+/* ==========================================
+   FILE ITEMS
+========================================== */
+
+.bos-file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bos-file-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+    transition: 0.15s ease;
+}
+
+.bos-file-item:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.bos-file-item span {
+    overflow-wrap: anywhere;
+}
+
+.bos-file-item button {
+    background: rgba(255, 70, 70, 0.15);
+    border: 1px solid rgba(255, 70, 70, 0.3);
+    color: #ff8585;
+    padding: 6px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.bos-file-item button:hover {
+    background: rgba(255, 70, 70, 0.3);
+}
+
+/* ==========================================
+   SETTINGS WINDOW
+========================================== */
+
+#settings-app {
+    display: none;
+    flex-direction: column;
+    position: absolute;
+    top: 15%;
+    left: 20%;
+    width: 60%;
+    height: 65%;
+    min-width: 350px;
+    min-height: 250px;
+    padding: 0;
+    background: rgba(20, 25, 35, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(18px);
+    overflow: hidden;
+    z-index: 200;
+}
+
+/* Settings title */
+
+.settings-title {
+    height: 45px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    background: rgba(35, 42, 55, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: grab;
+    touch-action: none;
+}
+
+.settings-title:active {
+    cursor: grabbing;
+}
+
+.settings-title h2 {
+    font-size: 1rem;
+    margin-right: auto;
+}
+
+.settings-title button {
+    padding: 5px 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.settings-title button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.close-settings-button:hover {
+    background: #d93636 !important;
+}
+
+/* Settings sidebar */
+
+.settings-sidebar {
+    position: absolute;
+    top: 45px;
+    bottom: 0;
+    left: 0;
+    width: 180px;
+    padding: 12px;
+    background: rgba(15, 20, 30, 0.85);
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    overflow-y: auto;
+}
+
+.settings-sidebar ul {
+    list-style: none;
+}
+
+.settings-sidebar li {
+    margin-bottom: 6px;
+}
+
+.settings-sidebar a {
+    display: block;
+    padding: 10px;
+    color: #dce5f0;
+    text-decoration: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    transition: 0.15s ease;
+}
+
+.settings-sidebar a:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #00e599;
+}
+
+/* Settings content */
+
+.settings-content {
+    position: absolute;
+    top: 45px;
+    left: 180px;
+    right: 0;
+    bottom: 0;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.settings-content h3 {
+    font-size: 1.3rem;
+    margin-bottom: 15px;
+}
+
+/* ==========================================
+   START MENU
+========================================== */
+
+.bos-start-menu {
+    position: absolute;
+    bottom: 50px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 190px;
+    padding: 15px;
+    background: rgba(22, 27, 34, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 9px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(15px);
+    z-index: 3000;
+}
+
+.bos-start-menu h3 {
+    margin-bottom: 5px;
+}
+
+.bos-start-menu button {
+    padding: 10px;
+    background: rgba(255, 255, 255, 0.06);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    cursor: pointer;
+    text-align: left;
+}
+
+.bos-start-menu button:hover {
+    background: rgba(0, 229, 153, 0.15);
+}
+
+/* ==========================================
+   SCROLLBARS
+========================================== */
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 600px) {
+
+    #file-explorer-app {
+        left: 2%;
+        top: 8%;
+        width: 96%;
+        height: 85%;
+        min-width: 0;
+    }
+
+    #settings-app {
+        left: 2%;
+        top: 8%;
+        width: 96%;
+        height: 85%;
+        min-width: 0;
+    }
+
+    .file-explorer-sidebar,
+    .settings-sidebar {
+        width: 120px;
+    }
+
+    .file-explorer-main {
+        padding: 12px;
+    }
+
+    .settings-content {
+        left: 120px;
+        padding: 12px;
+    }
+
+    .top-bar {
+        padding: 0 6px;
+        gap: 4px;
+    }
+
+    .top-bar button {
+        padding: 6px 7px;
+        font-size: 0.75rem;
+    }
+}

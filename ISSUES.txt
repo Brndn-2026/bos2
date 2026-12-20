@@ -1,0 +1,36 @@
+===========================
+BOS AUTOMATION ISSUE REPORT
+===========================
+
+Timestamp:
+<agent inserts current timestamp>
+
+Service Status:
+- Render Web Service: <OK / ERROR>
+- Neon Database: <OK / ERROR>
+- GitHub Repo Scan: <OK / ISSUE FOUND>
+
+---------------------------------------
+Render Log Findings (signin / user API)
+---------------------------------------
+<agent inserts any 4xx/5xx errors, exceptions, or failures>
+
+---------------------------------------
+Neon Database Findings
+---------------------------------------
+<agent inserts connection failures, query errors, or latency issues>
+
+---------------------------------------
+GitHub Repo Findings
+---------------------------------------
+<agent inserts issues found in commits, issues, or discussions>
+
+---------------------------------------
+Summary
+---------------------------------------
+<agent inserts a short summary of what is broken>
+
+---------------------------------------
+Required Action
+---------------------------------------
+<agent inserts recommended fix or next step>
