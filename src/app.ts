@@ -1,0 +1,118 @@
+import { fileURLToPath } from "node:url";
+import fastifyStatic from "@fastify/static";
+import fastifySwagger from "@fastify/swagger";
+import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
+import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import type { Verify } from "./auth.js";
+import { ApiError, EmailParams, Health, RegisterBody, UserData } from "./schemas.js";
+import type { UserStore } from "./store.js";
+
+// The BOS web pages. Listed one by one so source and repo files are never served.
+const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
+
+interface Deps {
+  store: UserStore | undefined;
+  verify: Verify;
+  logger?: boolean;
+}
+
+export async function buildApp({ store, verify, logger = false }: Deps) {
+  const app = Fastify({
+    // Log the route pattern, not the URL: URLs here contain email addresses.
+    logger: logger
+      ? { serializers: { req: (req: FastifyRequest) => ({ method: req.method, route: req.routeOptions?.url }) } }
+      : false,
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
+  }).withTypeProvider<TypeBoxTypeProvider>();
+
+  await app.register(fastifySwagger, {
+    openapi: {
+      info: { title: "BOS API", version: "0.2.0" },
+      components: { securitySchemes: { neonAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } } },
+    },
+  });
+
+  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
+    const status = error.statusCode ?? 500;
+    if (status >= 500) request.log.error(error);
+    return reply.code(status).send({ error: status >= 500 ? "Internal server error" : error.message });
+  });
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "Not found" }));
+
+  // Every user-data request must carry a token for the same email it asks about.
+  const authorize = async (request: FastifyRequest, reply: FastifyReply) => {
+    const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
+    if (!token) return reply.code(401).send({ error: "Missing bearer token" });
+
+    let user;
+    try {
+      user = await verify(token);
+    } catch (error) {
+      // A JWKS outage is ours to report, not a bad token.
+      const code = (error as { code?: string }).code;
+      if (!code?.startsWith("ERR_J") || code === "ERR_JWKS_TIMEOUT") throw error;
+      return reply.code(401).send({ error: "Invalid or expired token" });
+    }
+    if (!user.emailVerified) return reply.code(403).send({ error: "Email is not verified" });
+
+    const { email } = request.params as { email: string };
+    if (user.email !== email.toLowerCase()) {
+      return reply.code(403).send({ error: "You can only access your own data" });
+    }
+    if (!store) return reply.code(503).send({ error: "DATABASE_URL is not set" });
+  };
+
+  const errors = { 400: ApiError, 401: ApiError, 403: ApiError, 500: ApiError, 503: ApiError };
+  const security = [{ neonAuth: [] }];
+
+  app.get("/health", { schema: { response: { 200: Health, 503: Health } } }, async (request, reply) => {
+    if (!store) return reply.code(503).send({ status: "unavailable", detail: "DATABASE_URL is not set" });
+    try {
+      await store.ping();
+    } catch (error) {
+      request.log.error(error);
+      return reply.code(503).send({ status: "unavailable", detail: "Database unreachable" });
+    }
+    return { status: "ok" as const };
+  });
+
+  app.get(
+    "/api/user-data/:email",
+    {
+      preValidation: authorize,
+      schema: { security, params: EmailParams, response: { 200: UserData, 404: ApiError, ...errors } },
+    },
+    async (request, reply) => {
+      const user = await store!.find(request.params.email.toLowerCase());
+      return user ?? reply.code(404).send({ error: "User is not registered" });
+    },
+  );
+
+  app.post(
+    "/api/user-data/:email",
+    {
+      preValidation: authorize,
+      schema: {
+        security,
+        params: EmailParams,
+        body: RegisterBody,
+        response: { 200: UserData, 201: UserData, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const { user, created } = await store!.register(request.params.email.toLowerCase(), request.body.userId);
+      return reply.code(created ? 201 : 200).send(user);
+    },
+  );
+
+  app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger());
+
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  await app.register(fastifyStatic, { root, serve: false });
+  for (const page of PAGES) {
+    app.get(`/${page}`, { schema: { hide: true } }, (_request, reply) => reply.sendFile(page));
+  }
+  app.get("/", { schema: { hide: true } }, (_request, reply) => reply.sendFile("index.html"));
+
+  return app;
+}
