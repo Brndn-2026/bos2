@@ -47,6 +47,11 @@
                  alt="Settings" width="32" height="28">
             Settings
         </button>
+        <button class="text-editor-desktop-icon">
+            <img src="https://br-lively-shape-befxmkau.storage.c-9.us-east-2.aws.neon.tech/assets/texteditor.png"
+                 alt="" width="32" height="28">
+            Text Editor
+        </button>
     </div>
 
     <!-- FILE EXPLORER -->
@@ -106,7 +111,25 @@
                 </div>
 
             </div>
+            <div>
+                <button class="new-file-button">New File</button>
+                <button class="new-folder-button">New Folder</button>
+                <button class="delete-file-button">Delete File</button>
+                <button class="delete-folder-button">Delete Folder</button>
+                <button class="open-editor-button">Open in Editor</button>
+            </div>
         </section>
+    </div>
+    <div id="text-editor-app" style="display:none;">
+        <div class="text-editor-title">
+            <h2>Text Editor</h2>
+            <button class="close-text-editor-button">Close</button>
+            <button class="minimize-text-editor-button">Minimize</button>
+            <button class="maximize-text-editor-button">Maximize</button>
+        </div>
+        <div class="text-editor-content">
+            <textarea></textarea>
+        </div>
     </div>
 
     <!-- SETTINGS -->
@@ -159,7 +182,7 @@
 
             <div class="about-section" style="display:none;">
                 <h3>About</h3>
-                <p>BOS Desktop Version 0.1.1</p>
+                <p>BOS Desktop Version 0.2</p>
                 <p>© 2026 BOS. All rights reserved.</p>
             </div>
 

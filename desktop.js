@@ -1,151 +1,246 @@
+
 document.addEventListener("DOMContentLoaded", async () => {
 
     // ==========================================
-    // NEON AUTH
+    // 1. NEON AUTH
     // ==========================================
 
-    const { createAuthClient } = await import(
-        "https://esm.sh/@neon/auth"
-    );
+    let auth = null;
 
-    const auth = createAuthClient(
-        "https://ep-green-truth-beefnfrj.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth"
-    );
-
-    // ==========================================
-    // BOS DESKTOP
-    // ==========================================
-
-    // Your existing desktop.js code continues here.
-    const button = document.querySelector(".file-explorer-button");
-    // Settings buttons (toolbar + desktop icon)
-document.querySelectorAll(".settings-button").forEach(button => {
-    button.addEventListener("click", () => {
-        openapp("settings");
-    });
-});
-
-    button?.addEventListener("click", () => {
-        openapp("file-explorer");
-    });
-
-    // ------------------------------------------
-    // 2. OPEN APPLICATIONS
-    // ------------------------------------------
-
-    window.openapp = function(appName) {
-        console.log(`Opening app: ${appName}`);
-
-        const explorer = document.getElementById("file-explorer-app");
-        const settings = document.getElementById("settings-app");
-
-        if (appName === "file-explorer") {
-            explorer.style.display = "block";
-            settings.style.display = "none";
-        }
-
-        else if (appName === "settings") {
-            settings.style.display = "flex";
-            explorer.style.display = "none";
-        }
-    };
-
-    // ------------------------------------------
-    // 3. FILE EXPLORER WINDOW CONTROLS
-    // ------------------------------------------
-
-    const explorer = document.getElementById("file-explorer-app");
-
-    document.querySelector(".close-file-explorer-button")
-        ?.addEventListener("click", () => {
-            explorer.style.display = "none";
-        });
-
-    document.querySelector(".minimize-file-explorer-button")
-        ?.addEventListener("click", () => {
-            explorer.style.display = "none";
-        });
-
-    
-let maximized = false;
-let previousWindowSize = {};
-
-document.querySelector(".maximize-file-explorer-button")
-    ?.addEventListener("click", () => {
-
-        const explorer = document.getElementById("file-explorer-app");
-        const maximizeButton = document.querySelector(
-            ".maximize-file-explorer-button"
+    try {
+        const { createAuthClient } = await import(
+            "https://esm.sh/@neon/auth"
         );
 
-        if (!maximized) {
+        auth = createAuthClient(
+            "https://ep-green-truth-beefnfrj.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth"
+        );
 
-            // Save original window position and size
-            const rect = explorer.getBoundingClientRect();
-
-            previousWindowSize = {
-                top: rect.top,
-                left: rect.left,
-                width: rect.width,
-                height: rect.height
-            };
-
-            // Enter fullscreen
-            explorer.style.position = "fixed";
-            explorer.style.top = "44px";
-            explorer.style.left = "0";
-            explorer.style.width = "100vw";
-            explorer.style.height = "calc(100vh - 44px)";
-            explorer.style.borderRadius = "0";
-
-            maximizeButton.textContent = "Restore";
-            maximized = true;
-
-        } else {
-
-            // Restore original window size
-            explorer.style.position = "absolute";
-            explorer.style.top = previousWindowSize.top + "px";
-            explorer.style.left = previousWindowSize.left + "px";
-            explorer.style.width = previousWindowSize.width + "px";
-            explorer.style.height = previousWindowSize.height + "px";
-            explorer.style.borderRadius = "10px";
-
-            maximizeButton.textContent = "Maximize";
-            maximized = false;
-        }
-    });
-
-
-    // ------------------------------------------
-    // 4. LOCAL STORAGE
-    // ------------------------------------------
-
-    const STORAGE_KEY = "bos_files";
-
-    const folders = [
-        "Documents",
-        "Downloads",
-        "Pictures",
-        "Videos",
-        "Music",
-        "Cloud"
-    ];
-
-    function getFiles() {
-        try {
-            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
-        } catch {
-            return {};
-        }
+    } catch (error) {
+        console.error("Neon Auth error:", error);
     }
 
-    function saveFiles(files) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+    // ==========================================
+    // 2. ELEMENTS
+    // ==========================================
+
+    const explorer = document.getElementById("file-explorer-app");
+    const settings = document.getElementById("settings-app");
+    const editor = document.getElementById("text-editor-app");
+
+    const editorArea = editor?.querySelector("textarea");
+
+    // ==========================================
+    // 3. APPLICATION MANAGEMENT
+    // ==========================================
+
+    window.openapp = function (appName) {
+
+        [explorer, settings, editor].forEach(app => {
+            if (app) app.style.display = "none";
+        });
+
+        if (appName === "file-explorer" && explorer) {
+            explorer.style.display = "block";
+        }
+
+        if (appName === "settings" && settings) {
+            settings.style.display = "flex";
+        }
+
+        if (appName === "text-editor" && editor) {
+            editor.style.display = "block";
+            editorArea?.focus();
+        }
+
+    };
+
+    // ==========================================
+    // 4. DESKTOP BUTTONS
+    // ==========================================
+
+    document.querySelector(".file-explorer-button")
+        ?.addEventListener("click", () => openapp("file-explorer"));
+
+    document.querySelectorAll(".settings-button")
+        .forEach(button => {
+            button.addEventListener("click", () => openapp("settings"));
+        });
+
+    document.querySelector(".text-editor-desktop-icon")
+        ?.addEventListener("click", () => openapp("text-editor"));
+
+    // ==========================================
+    // 5. WINDOW SYSTEM
+    // ==========================================
+
+    function setupWindow(windowElement, titleSelector,
+        closeSelector, minimizeSelector, maximizeSelector) {
+
+        if (!windowElement) return;
+
+        const title = document.querySelector(titleSelector);
+        const close = document.querySelector(closeSelector);
+        const minimize = document.querySelector(minimizeSelector);
+        const maximize = document.querySelector(maximizeSelector);
+
+        close?.addEventListener("click", () => {
+            windowElement.style.display = "none";
+        });
+
+        minimize?.addEventListener("click", () => {
+            windowElement.style.display = "none";
+        });
+
+        let maximized = false;
+        let previousSize = null;
+
+        maximize?.addEventListener("click", () => {
+
+            if (!maximized) {
+
+                const rect = windowElement.getBoundingClientRect();
+
+                previousSize = {
+                    top: rect.top,
+                    left: rect.left,
+                    width: rect.width,
+                    height: rect.height,
+                    position: getComputedStyle(windowElement).position
+                };
+
+                windowElement.style.position = "fixed";
+                windowElement.style.top = "44px";
+                windowElement.style.left = "0";
+                windowElement.style.width = "100vw";
+                windowElement.style.height = "calc(100vh - 44px)";
+                windowElement.style.borderRadius = "0";
+
+                maximize.textContent = "Restore";
+
+                maximized = true;
+
+            } else {
+
+                if (!previousSize) return;
+
+                windowElement.style.position = previousSize.position;
+                windowElement.style.top = previousSize.top + "px";
+                windowElement.style.left = previousSize.left + "px";
+                windowElement.style.width = previousSize.width + "px";
+                windowElement.style.height = previousSize.height + "px";
+                windowElement.style.borderRadius = "10px";
+
+                maximize.textContent = "Maximize";
+
+                maximized = false;
+            }
+
+        });
+
+        // DRAGGING
+
+        let dragging = false;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        title?.addEventListener("pointerdown", e => {
+
+            if (e.target.closest("button")) return;
+            if (maximized) return;
+
+            dragging = true;
+
+            const rect = windowElement.getBoundingClientRect();
+
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+
+            title.setPointerCapture(e.pointerId);
+
+        });
+
+        title?.addEventListener("pointermove", e => {
+
+            if (!dragging) return;
+
+            let x = e.clientX - offsetX;
+            let y = e.clientY - offsetY;
+
+            x = Math.max(
+                0,
+                Math.min(x, innerWidth - windowElement.offsetWidth)
+            );
+
+            y = Math.max(
+                44,
+                Math.min(y, innerHeight - 80)
+            );
+
+            windowElement.style.left = x + "px";
+            windowElement.style.top = y + "px";
+
+        });
+
+        title?.addEventListener("pointerup", () => {
+            dragging = false;
+        });
+
+        title?.addEventListener("pointercancel", () => {
+            dragging = false;
+        });
+
     }
 
-    function initializeStorage() {
-        const files = getFiles();
+    // ==========================================
+    // 6. INITIALIZE WINDOWS
+    // ==========================================
+
+    setupWindow(
+        explorer,
+        ".file-explorer-title",
+        ".close-file-explorer-button",
+        ".minimize-file-explorer-button",
+        ".maximize-file-explorer-button"
+    );
+
+    setupWindow(
+        settings,
+        ".settings-title",
+        ".close-settings-button",
+        ".minimize-settings-button",
+        ".maximize-settings-button"
+    );
+
+    setupWindow(
+        editor,
+        ".text-editor-title",
+        ".close-text-editor-button",
+        ".minimize-text-editor-button",
+        ".maximize-text-editor-button"
+    );
+    
+// ==========================================
+// 7. FILE STORAGE
+// ==========================================
+
+const STORAGE_KEY = "bos_files";
+
+const folders = [
+    "Documents",
+    "Downloads",
+    "Pictures",
+    "Videos",
+    "Music",
+    "Cloud"
+];
+
+function getFiles() {
+
+    try {
+        const files = JSON.parse(
+            localStorage.getItem(STORAGE_KEY)
+        ) || {};
 
         folders.forEach(folder => {
             if (!Array.isArray(files[folder])) {
@@ -153,333 +248,430 @@ document.querySelector(".maximize-file-explorer-button")
             }
         });
 
-        saveFiles(files);
-    }
+        return files;
 
-    initializeStorage();
+    } catch (error) {
 
-    // ------------------------------------------
-    // 5. FILE STORAGE API
-    // ------------------------------------------
+        console.error("Storage error:", error);
 
-    window.BOSStorage = {
-
-        getFiles,
-
-        getFolder(folder) {
-            return getFiles()[folder] || [];
-        },
-
-        addFile(folder, name, content = "") {
-            const files = getFiles();
-
-            if (!folders.includes(folder)) {
-                throw new Error("Invalid folder.");
-            }
-
-            const file = {
-                id: crypto.randomUUID(),
-                name: name,
-                content: content,
-                created: new Date().toISOString(),
-                modified: new Date().toISOString()
-            };
-
-            files[folder].push(file);
-            saveFiles(files);
-
-            return file;
-        },
-
-        deleteFile(folder, id) {
-            const files = getFiles();
-
-            if (!files[folder]) return;
-
-            files[folder] = files[folder].filter(
-                file => file.id !== id
-            );
-
-            saveFiles(files);
-        },
-
-        updateFile(folder, id, content) {
-            const files = getFiles();
-
-            if (!files[folder]) return;
-
-            const file = files[folder].find(
-                file => file.id === id
-            );
-
-            if (file) {
-                file.content = content;
-                file.modified = new Date().toISOString();
-                saveFiles(files);
-            }
-        }
-    };
-
-    // ------------------------------------------
-    // 6. FILE EXPLORER SECTIONS
-    // ------------------------------------------
-
-    window.openSection = function(sectionName) {
-
-        console.log(`Opening section: ${sectionName}`);
-
-        if (!folders.includes(sectionName)) {
-            console.log(`Section not found: ${sectionName}`);
-            return;
-        }
+        const files = {};
 
         folders.forEach(folder => {
-            const section = document.querySelector(
-                `.${folder.toLowerCase()}-section`
-            );
-
-            if (section) {
-                section.style.display = "none";
-            }
+            files[folder] = [];
         });
 
-        const selectedSection = document.querySelector(
-            `.${sectionName.toLowerCase()}-section`
+        return files;
+    }
+}
+
+function saveFiles(files) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+}
+
+saveFiles(getFiles());
+
+// ==========================================
+// 8. BOS STORAGE API
+// ==========================================
+
+window.BOSStorage = {
+
+    getFiles,
+
+    getFolder(folder) {
+        return getFiles()[folder] || [];
+    },
+
+    addFile(folder, name, content = "") {
+
+        if (!folders.includes(folder)) {
+            throw new Error("Invalid folder.");
+        }
+
+        const files = getFiles();
+
+        const file = {
+            id: crypto.randomUUID(),
+            name,
+            content,
+            created: new Date().toISOString(),
+            modified: new Date().toISOString()
+        };
+
+        files[folder].push(file);
+
+        saveFiles(files);
+
+        return file;
+    },
+
+    deleteFile(folder, id) {
+
+        const files = getFiles();
+
+        if (!files[folder]) return;
+
+        files[folder] = files[folder].filter(
+            file => file.id !== id
         );
 
-        if (selectedSection) {
-            selectedSection.style.display = "block";
-            renderFiles(sectionName, selectedSection);
-        }
+        saveFiles(files);
+    },
+
+    updateFile(folder, id, content) {
+
+        const files = getFiles();
+
+        const file = files[folder]?.find(
+            file => file.id === id
+        );
+
+        if (!file) return false;
+
+        file.content = content;
+        file.modified = new Date().toISOString();
+
+        saveFiles(files);
+
+        return true;
+    }
+
+};
+
+// ==========================================
+// 9. FILE EXPLORER
+// ==========================================
+
+let currentFolder = "Documents";
+let currentFile = null;
+
+function renderFiles(folder) {
+
+    const container = document.querySelector(
+        "." + folder.toLowerCase() + "-section"
+    );
+
+    if (!container) return;
+
+    let list = container.querySelector(".bos-file-list");
+
+    if (!list) {
+        list = document.createElement("div");
+        list.className = "bos-file-list";
+        container.appendChild(list);
+    }
+
+    list.replaceChildren();
+
+    const files = BOSStorage.getFolder(folder);
+
+    if (files.length === 0) {
+
+        const empty = document.createElement("p");
+        empty.textContent = "This folder is empty.";
+
+        list.appendChild(empty);
+
+        return;
+    }
+
+    files.forEach(file => {
+
+        const item = document.createElement("div");
+        item.className = "bos-file-item";
+
+        const openButton = document.createElement("button");
+        openButton.textContent = "📄 " + file.name;
+
+        openButton.addEventListener("click", () => {
+            openFileInEditor(folder, file.id);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", () => {
+
+            if (!confirm("Delete " + file.name + "?")) return;
+
+            BOSStorage.deleteFile(folder, file.id);
+
+            if (currentFile?.id === file.id &&
+                currentFile?.folder === folder) {
+                currentFile = null;
+            }
+
+            renderFiles(folder);
+        });
+
+        item.append(openButton, deleteButton);
+        list.appendChild(item);
+
+    });
+
+}
+
+// ==========================================
+// 10. OPEN FOLDER
+// ==========================================
+
+window.openSection = function (sectionName) {
+
+    if (!folders.includes(sectionName)) return;
+
+    currentFolder = sectionName;
+
+    folders.forEach(folder => {
+
+        const section = document.querySelector(
+            "." + folder.toLowerCase() + "-section"
+        );
+
+        if (section) section.style.display = "none";
+
+    });
+
+    const selected = document.querySelector(
+        "." + sectionName.toLowerCase() + "-section"
+    );
+
+    if (selected) {
+
+        selected.style.display = "block";
+
+        renderFiles(sectionName);
+    }
+
+};
+
+// ==========================================
+// 11. CREATE FILE
+// ==========================================
+
+document.querySelector(".new-file-button")
+    ?.addEventListener("click", () => {
+
+        const name = prompt("Enter file name:");
+
+        if (!name?.trim()) return;
+
+        const file = BOSStorage.addFile(
+            currentFolder,
+            name.trim(),
+            ""
+        );
+
+        renderFiles(currentFolder);
+
+        openFileInEditor(currentFolder, file.id);
+
+    });
+
+// ==========================================
+// 12. OPEN FILE IN EDITOR
+// ==========================================
+
+function openFileInEditor(folder, id) {
+
+    const file = BOSStorage.getFolder(folder).find(
+        file => file.id === id
+    );
+
+    if (!file) return;
+
+    currentFile = {
+        folder,
+        id
     };
 
-    
-    // ------------------------------------------
-    // 7. DISPLAY LOCAL FILES
-    // ------------------------------------------
+    const editorArea = document.querySelector(
+        "#text-editor-app textarea"
+    );
 
-    function renderFiles(folder, container) {
+    if (editorArea) {
+        editorArea.value = file.content;
+    }
 
-        const files = BOSStorage.getFolder(folder);
+    openapp("text-editor");
 
-        let fileList = container.querySelector(".bos-file-list");
+}
 
-        if (!fileList) {
-            fileList = document.createElement("div");
-            fileList.className = "bos-file-list";
-            container.appendChild(fileList);
-        }
+// ==========================================
+// 13. OPEN IN EDITOR BUTTON
+// ==========================================
 
-        fileList.replaceChildren();
+document.querySelector(".open-editor-button")
+    ?.addEventListener("click", () => {
 
-        if (files.length === 0) {
-            const emptyMessage = document.createElement("p");
-            emptyMessage.textContent = "This folder is empty.";
-
-            fileList.appendChild(emptyMessage);
+        if (!currentFile) {
+            alert("Select a file first.");
             return;
         }
 
-        files.forEach(file => {
+        openFileInEditor(
+            currentFile.folder,
+            currentFile.id
+        );
 
-            const fileItem = document.createElement("div");
-            fileItem.className = "bos-file-item";
-
-            const fileName = document.createElement("span");
-            fileName.textContent = "📄 " + file.name;
-
-            const deleteButton = document.createElement("button");
-            deleteButton.textContent = "Delete";
-
-            deleteButton.addEventListener("click", () => {
-
-                if (confirm(`Delete ${file.name}?`)) {
-                    BOSStorage.deleteFile(folder, file.id);
-                    renderFiles(folder, container);
-                }
-
-            });
-
-            fileItem.append(fileName, deleteButton);
-            fileList.appendChild(fileItem);
-
-        });
-    }
-
-    // ------------------------------------------
-    // 8. MENU BUTTON
-    // ------------------------------------------
-
-    document.querySelector(".menu-button")
-        ?.addEventListener("click", () => {
-
-            let menu = document.querySelector(".bos-start-menu");
-
-            if (menu) {
-                menu.remove();
-                return;
-            }
-
-            menu = document.createElement("div");
-            menu.className = "bos-start-menu";
-
-            const explorerOption = document.createElement("button");
-            explorerOption.textContent = "File Explorer";
-
-            explorerOption.addEventListener("click", () => {
-                openapp("file-explorer");
-                menu.remove();
-            });
-
-            const settingsOption = document.createElement("button");
-            settingsOption.textContent = "Settings";
-
-            settingsOption.addEventListener("click", () => {
-                openapp("settings");
-                menu.remove();
-            });
-
-            menu.append(explorerOption, settingsOption);
-
-            document.body.appendChild(menu);
-        });
-
-    // ------------------------------------------
-    // 9. WIFI BUTTON
-    // ------------------------------------------
-
-    const wifiButton = document.querySelector(".wifi-button");
-
-    let wifiEnabled = localStorage.getItem("bos_wifi") !== "false";
-
-    function updateWifi() {
-        if (!wifiButton) return;
-
-        wifiButton.textContent = wifiEnabled ? "Wifi: On" : "Wifi: Off";
-
-        localStorage.setItem("bos_wifi", String(wifiEnabled));
-    }
-
-    updateWifi();
-
-    wifiButton?.addEventListener("click", () => {
-        wifiEnabled = !wifiEnabled;
-        updateWifi();
     });
 
-    // ------------------------------------------
-    // 10. LOGOUT BUTTON
-    // ------------------------------------------
-
-    // ==========================================
-// LOGOUT
+// ==========================================
+// 14. SAVE FILE
 // ==========================================
 
-document.querySelector(".logout-button")
-    ?.addEventListener("click", async () => {
+function saveEditorFile() {
 
-        if (!confirm("Are you sure you want to log out?")) return;
+    const editorArea = document.querySelector(
+        "#text-editor-app textarea"
+    );
 
-        try {
-            // Sign out of Neon Auth
-            const { error } = await auth.signOut();
+    if (!currentFile || !editorArea) {
+        alert("No file is currently open.");
+        return;
+    }
 
-            if (error) {
-                throw error;
-            }
+    const saved = BOSStorage.updateFile(
+        currentFile.folder,
+        currentFile.id,
+        editorArea.value
+    );
 
-            // Delete BOS cookies
-            Cookies.remove("issignedin", { path: "/" });
-            Cookies.remove("useremail", { path: "/" });
+    if (saved) {
+        renderFiles(currentFile.folder);
+        console.log("File saved.");
+    } else {
+        alert("Unable to save file.");
+    }
 
-            // Clear BOS login data
-            localStorage.removeItem("data");
-
-            // Return to login
-            window.location.replace("login.html");
-
-        } catch (err) {
-            console.error("Logout failed:", err);
-            alert("Logout failed: " + err.message);
-        }
-    });
-    
-    
-// ==========================================
-// DRAG FILE EXPLORER WINDOW
-// ==========================================
-
-const explorerWindow = document.getElementById("file-explorer-app");
-const explorerTitle = document.querySelector(".file-explorer-title");
-
-let dragging = false;
-let dragOffsetX = 0;
-let dragOffsetY = 0;
-
-explorerTitle.addEventListener("pointerdown", (e) => {
-
-    // Don't drag when clicking window controls
-    if (e.target.closest("button")) return;
-
-    if (explorerWindow.style.position === "fixed" &&
-        explorerWindow.style.width === "100vw") return;
-
-    dragging = true;
-
-    const rect = explorerWindow.getBoundingClientRect();
-
-    dragOffsetX = e.clientX - rect.left;
-    dragOffsetY = e.clientY - rect.top;
-
-    explorerTitle.setPointerCapture(e.pointerId);
-
-});
-
-explorerTitle.addEventListener("pointermove", (e) => {
-
-    if (!dragging) return;
-
-    let x = e.clientX - dragOffsetX;
-    let y = e.clientY - dragOffsetY;
-
-    // Keep window inside desktop
-    x = Math.max(0, Math.min(x, window.innerWidth - explorerWindow.offsetWidth));
-    y = Math.max(44, Math.min(y, window.innerHeight - 80));
-
-    explorerWindow.style.left = x + "px";
-    explorerWindow.style.top = y + "px";
-
-});
-
-explorerTitle.addEventListener("pointerup", () => {
-    dragging = false;
-});
-
-explorerTitle.addEventListener("pointercancel", () => {
-    dragging = false;
-});
-
-
-    console.log("BOS Desktop loaded successfully.");
-
-    
-// ==========================================
-// SETTINGS APPLICATION
-// ==========================================
-
-const settingsWindow = document.getElementById("settings-app");
-const settingsTitle = document.querySelector(".settings-title");
-
-let settingsMaximized = false;
-let settingsPreviousSize = {};
-
-// Open Settings
-function openSettings() {
-    openapp("settings");
 }
 
-// Settings navigation
-window.openSection2 = function(sectionName) {
+// ==========================================
+// 15. DELETE SELECTED FILE
+// ==========================================
+
+document.querySelector(".delete-file-button")
+    ?.addEventListener("click", () => {
+
+        if (!currentFile) {
+            alert("No file selected.");
+            return;
+        }
+
+        if (!confirm("Delete the currently selected file?")) return;
+
+        BOSStorage.deleteFile(
+            currentFile.folder,
+            currentFile.id
+        );
+
+        currentFile = null;
+
+        const editorArea = document.querySelector(
+            "#text-editor-app textarea"
+        );
+
+        if (editorArea) editorArea.value = "";
+
+        renderFiles(currentFolder);
+
+    });
+
+// ==========================================
+// 16. FOLDER BUTTONS
+// ==========================================
+
+document.querySelector(".new-folder-button")
+    ?.addEventListener("click", () => {
+        alert("Custom folders are not supported yet.");
+    });
+
+document.querySelector(".delete-folder-button")
+    ?.addEventListener("click", () => {
+        alert("Built-in folders cannot be deleted.");
+    });
+
+
+// ==========================================
+// 17. TEXT EDITOR + SAVE BUTTON
+// ==========================================
+
+// Reuse editorArea and currentFile from earlier sections
+
+const editorTitle = document.querySelector(".text-editor-title");
+
+const saveButton = document.createElement("button");
+
+saveButton.className = "save-text-editor-button";
+saveButton.textContent = "Save";
+
+// Add Save button to Text Editor title bar
+editorTitle?.appendChild(saveButton);
+
+// ==========================================
+// SAVE FILE FUNCTION
+// ==========================================
+
+function saveEditorFile() {
+
+    if (!currentFile || !editorArea) {
+        alert("No file is currently open.");
+        return;
+    }
+
+    const saved = BOSStorage.updateFile(
+        currentFile.folder,
+        currentFile.id,
+        editorArea.value
+    );
+
+    if (saved) {
+
+        renderFiles(currentFile.folder);
+
+        saveButton.textContent = "Saved!";
+
+        setTimeout(() => {
+            saveButton.textContent = "Save";
+        }, 1500);
+
+        console.log("File saved successfully.");
+
+    } else {
+
+        alert("Could not save file.");
+
+    }
+}
+
+// ==========================================
+// SAVE BUTTON CLICK
+// ==========================================
+
+saveButton.addEventListener("click", () => {
+    saveEditorFile();
+});
+
+// ==========================================
+// CTRL + S KEYBOARD SHORTCUT
+// ==========================================
+
+editorArea?.addEventListener("keydown", e => {
+
+    if ((e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "s") {
+
+        e.preventDefault();
+
+        saveEditorFile();
+    }
+
+});
+
+// ==========================================
+// 18. SETTINGS NAVIGATION
+// ==========================================
+
+window.openSection2 = function (sectionName) {
 
     const sections = [
         "General",
@@ -493,126 +685,179 @@ window.openSection2 = function(sectionName) {
     if (!sections.includes(sectionName)) return;
 
     sections.forEach(name => {
+
         const section = document.querySelector(
             "." + name.toLowerCase() + "-section"
         );
 
         if (section) section.style.display = "none";
+
     });
 
     const selected = document.querySelector(
         "." + sectionName.toLowerCase() + "-section"
     );
 
-    if (selected) selected.style.display = "block";
+    if (selected) {
+        selected.style.display = "block";
+    }
+
 };
 
-// Close Settings
-document.querySelector(".close-settings-button")
-    ?.addEventListener("click", () => {
-        settingsWindow.style.display = "none";
-    });
+// ==========================================
+// 19. START MENU
+// ==========================================
 
-// Minimize Settings
-document.querySelector(".minimize-settings-button")
-    ?.addEventListener("click", () => {
-        settingsWindow.style.display = "none";
-    });
-
-// Maximize and Restore Settings
-document.querySelector(".maximize-settings-button")
+document.querySelector(".menu-button")
     ?.addEventListener("click", () => {
 
-        const button = document.querySelector(
-            ".maximize-settings-button"
-        );
+        let menu = document.querySelector(".bos-start-menu");
 
-        if (!settingsMaximized) {
-
-            const rect = settingsWindow.getBoundingClientRect();
-
-            settingsPreviousSize = {
-                top: rect.top,
-                left: rect.left,
-                width: rect.width,
-                height: rect.height
-            };
-
-            settingsWindow.style.position = "fixed";
-            settingsWindow.style.top = "44px";
-            settingsWindow.style.left = "0";
-            settingsWindow.style.width = "100vw";
-            settingsWindow.style.height = "calc(100vh - 44px)";
-            settingsWindow.style.borderRadius = "0";
-
-            button.textContent = "Restore";
-            settingsMaximized = true;
-
-        } else {
-
-            settingsWindow.style.position = "absolute";
-            settingsWindow.style.top = settingsPreviousSize.top + "px";
-            settingsWindow.style.left = settingsPreviousSize.left + "px";
-            settingsWindow.style.width = settingsPreviousSize.width + "px";
-            settingsWindow.style.height = settingsPreviousSize.height + "px";
-            settingsWindow.style.borderRadius = "10px";
-
-            button.textContent = "Maximize";
-            settingsMaximized = false;
+        if (menu) {
+            menu.remove();
+            return;
         }
+
+        menu = document.createElement("div");
+        menu.className = "bos-start-menu";
+
+        const apps = [
+            ["File Explorer", "file-explorer"],
+            ["Settings", "settings"],
+            ["Text Editor", "text-editor"]
+        ];
+
+        apps.forEach(([name, app]) => {
+
+            const button = document.createElement("button");
+
+            button.textContent = name;
+
+            button.addEventListener("click", () => {
+
+                openapp(app);
+
+                menu.remove();
+
+            });
+
+            menu.appendChild(button);
+
+        });
+
+        document.body.appendChild(menu);
+
     });
 
 // ==========================================
-// DRAG SETTINGS WINDOW
+// 20. WIFI
 // ==========================================
 
-let settingsDragging = false;
-let settingsOffsetX = 0;
-let settingsOffsetY = 0;
+const wifiButton = document.querySelector(".wifi-button");
 
-settingsTitle?.addEventListener("pointerdown", (e) => {
+let wifiEnabled =
+    localStorage.getItem("bos_wifi") !== "false";
 
-    if (e.target.closest("button")) return;
-    if (settingsMaximized) return;
+function updateWifi() {
 
-    settingsDragging = true;
+    if (!wifiButton) return;
 
-    const rect = settingsWindow.getBoundingClientRect();
+    wifiButton.textContent = wifiEnabled
+        ? "Wifi: On"
+        : "Wifi: Off";
 
-    settingsOffsetX = e.clientX - rect.left;
-    settingsOffsetY = e.clientY - rect.top;
-
-    settingsTitle.setPointerCapture(e.pointerId);
-});
-
-settingsTitle?.addEventListener("pointermove", (e) => {
-
-    if (!settingsDragging) return;
-
-    let x = e.clientX - settingsOffsetX;
-    let y = e.clientY - settingsOffsetY;
-
-    x = Math.max(
-        0,
-        Math.min(x, window.innerWidth - settingsWindow.offsetWidth)
+    localStorage.setItem(
+        "bos_wifi",
+        String(wifiEnabled)
     );
 
-    y = Math.max(
-        44,
-        Math.min(y, window.innerHeight - 80)
-    );
+}
 
-    settingsWindow.style.left = x + "px";
-    settingsWindow.style.top = y + "px";
-});
+updateWifi();
 
-settingsTitle?.addEventListener("pointerup", () => {
-    settingsDragging = false;
-});
+wifiButton?.addEventListener("click", () => {
 
-settingsTitle?.addEventListener("pointercancel", () => {
-    settingsDragging = false;
-});
+    wifiEnabled = !wifiEnabled;
 
+    updateWifi();
 
 });
+
+// ==========================================
+// 21. CLOCK
+// ==========================================
+
+// Uses your original <p1> HTML element.
+// No HTML changes required.
+
+const clock = document.querySelector(".top-bar p1");
+
+function updateClock() {
+
+    if (clock) {
+        clock.textContent = new Date().toLocaleString();
+    }
+
+}
+
+updateClock();
+
+setInterval(updateClock, 1000);
+
+// ==========================================
+// 22. LOGOUT
+// ==========================================
+
+document.querySelector(".logout-button")
+    ?.addEventListener("click", async () => {
+
+        if (!confirm("Are you sure you want to log out?")) return;
+
+        try {
+
+            if (!auth) {
+                throw new Error("Neon Auth is unavailable.");
+            }
+
+            const { error } = await auth.signOut();
+
+            if (error) throw error;
+
+            if (window.Cookies) {
+
+                Cookies.remove("issignedin", {
+                    path: "/"
+                });
+
+                Cookies.remove("useremail", {
+                    path: "/"
+                });
+
+            }
+
+            localStorage.removeItem("data");
+
+            window.location.replace("login.html");
+
+        } catch (error) {
+
+            console.error("Logout failed:", error);
+
+            alert("Logout failed: " + error.message);
+
+        }
+
+    });
+
+// ==========================================
+// 23. INITIALIZE DESKTOP
+// ==========================================
+
+openSection("Documents");
+
+openSection2("General");
+
+console.log("BOS Desktop loaded successfully.");
+
+});
+

@@ -74,8 +74,6 @@ body {
     color: #ff7b72 !important;
 }
 
-/* Clock */
-
 .top-bar p1 {
     margin-left: auto;
     font-size: 0.85rem;
@@ -299,6 +297,32 @@ body {
 }
 
 /* ==========================================
+   FILE EXPLORER ACTIONS
+========================================== */
+
+#file-explorer-app > .file-explorer-section > div:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+    background: rgba(35, 42, 55, 0.95);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+#file-explorer-app > .file-explorer-section > div:last-child button {
+    padding: 7px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#file-explorer-app > .file-explorer-section > div:last-child button:hover {
+    background: rgba(0, 229, 153, 0.18);
+}
+
+/* ==========================================
    SETTINGS WINDOW
 ========================================== */
 
@@ -321,8 +345,6 @@ body {
     overflow: hidden;
     z-index: 200;
 }
-
-/* Settings title */
 
 .settings-title {
     height: 45px;
@@ -364,8 +386,6 @@ body {
     background: #d93636 !important;
 }
 
-/* Settings sidebar */
-
 .settings-sidebar {
     position: absolute;
     top: 45px;
@@ -401,8 +421,6 @@ body {
     color: #00e599;
 }
 
-/* Settings content */
-
 .settings-content {
     position: absolute;
     top: 45px;
@@ -417,6 +435,130 @@ body {
 .settings-content h3 {
     font-size: 1.3rem;
     margin-bottom: 15px;
+}
+
+/* ==========================================
+   TEXT EDITOR WINDOW
+========================================== */
+
+#text-editor-app {
+    display: none;
+    position: absolute;
+    top: 12%;
+    left: 15%;
+    width: 70%;
+    height: 75%;
+    min-width: 350px;
+    min-height: 250px;
+    flex-direction: column;
+    background: rgba(20, 25, 35, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    backdrop-filter: blur(18px);
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.5);
+    z-index: 300;
+}
+
+/* ==========================================
+   TEXT EDITOR TITLE BAR
+========================================== */
+
+.text-editor-title {
+    height: 45px;
+    min-height: 45px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    background: rgba(35, 42, 55, 0.95);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    cursor: grab;
+    touch-action: none;
+}
+
+.text-editor-title:active {
+    cursor: grabbing;
+}
+
+.text-editor-title h2 {
+    font-size: 1rem;
+    margin-right: auto;
+}
+
+/* ==========================================
+   TEXT EDITOR BUTTONS
+========================================== */
+
+.text-editor-title button {
+    padding: 6px 11px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.text-editor-title button:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.close-text-editor-button:hover {
+    background: #d93636 !important;
+}
+
+/* SAVE BUTTON */
+
+.save-text-editor-button {
+    background: #00b982 !important;
+    color: #ffffff !important;
+    border: none !important;
+    font-weight: 600;
+}
+
+.save-text-editor-button:hover {
+    background: #00d99a !important;
+}
+
+/* ==========================================
+   TEXT EDITOR CONTENT
+========================================== */
+
+.text-editor-content {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+/* ACTUAL TEXTAREA ELEMENT */
+
+#text-editor-app textarea {
+    width: 100%;
+    height: 100%;
+    display: block;
+    padding: 18px;
+    background: transparent;
+    color: #ffffff;
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: monospace;
+    font-size: 14px;
+    line-height: 1.6;
+    user-select: text;
+    cursor: text;
+}
+
+#text-editor-app textarea:focus {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+#text-editor-app textarea::placeholder {
+    color: rgba(255, 255, 255, 0.4);
 }
 
 /* ==========================================
@@ -502,6 +644,14 @@ body {
         min-width: 0;
     }
 
+    #text-editor-app {
+        left: 2%;
+        top: 8%;
+        width: 96%;
+        height: 85%;
+        min-width: 0;
+    }
+
     .file-explorer-sidebar,
     .settings-sidebar {
         width: 120px;
@@ -524,5 +674,15 @@ body {
     .top-bar button {
         padding: 6px 7px;
         font-size: 0.75rem;
+    }
+
+    .text-editor-title {
+        gap: 4px;
+        padding: 0 6px;
+    }
+
+    .text-editor-title button {
+        padding: 5px 7px;
+        font-size: 0.7rem;
     }
 }
