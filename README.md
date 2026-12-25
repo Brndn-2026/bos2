@@ -2,3 +2,31 @@
 
 ##NOTE:
 note to the people confused on ISSUES.txt. i have a automation on vs code to check if the operating system is working good(if my copilot tokens aint in the drain again) and i have told that if theres issues message me and add it to ISSUES.txt
+
+## API
+
+One Node service serves the BOS pages and a typed REST API.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/health` | 200 when the database is reachable |
+| POST | `/api/user-data/:email` | Registers `{ "userId": "<uuid>" }` (201), or returns the existing record (200) |
+| GET | `/api/user-data/:email` | Returns the record, 404 if not registered |
+| GET | `/openapi.json` | OpenAPI description |
+
+The user-data routes need `Authorization: Bearer <Neon Auth JWT>` for a verified
+account with the same email.
+
+| Variable | Required | Default |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | |
+| `NEON_AUTH_URL` | no | the project's Neon Auth URL |
+| `STORAGE_LIMIT_BYTES` | no | 1 GiB |
+| `PORT` | no | 8080 |
+
+```
+docker compose up -d
+npm install
+DATABASE_URL=postgres://bos:bos@localhost:5432/bos npm run dev
+npm test
+```
