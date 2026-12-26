@@ -4,6 +4,7 @@ import fastifyStatic from "@fastify/static";
 import fastifySwagger from "@fastify/swagger";
 import Fastify from "fastify";
 import { registerBmail } from "./bmail.js";
+import { registerRoles } from "./roles.js";
 import { ApiError, EmailParams, Health, RegisterBody, RenameBody, UserData } from "./schemas.js";
 
 // The BOS web pages. Listed one by one so source and repo files are never served.
@@ -128,6 +129,7 @@ export async function buildApp({ store, verify, logger = false }) {
   );
 
   registerBmail(app, { store, authorize, errors, security });
+  registerRoles(app, { store, authorize, errors, security });
 
   app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger());
 

@@ -7,6 +7,7 @@ import { neonVerifier } from "../src/auth.js";
 import { createStore } from "../src/store.js";
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://bos:bos@localhost:5432/bos";
+const OWNER = `owner-${Date.now()}@example.com`;
 const AUTH_URL = "https://auth.example.test/neondb/auth";
 const email = `test-${Date.now()}@example.com`;
 const userId = "7b0f4c1e-2a53-4d0e-9a1b-3f2f6f0d8c11";
@@ -26,7 +27,7 @@ before(async () => {
       .setAudience("https://auth.example.test")
       .setExpirationTime(expires)
       .sign(privateKey);
-  store = await createStore(DATABASE_URL, 1000);
+  store = await createStore(DATABASE_URL, 1000, [OWNER]);
   app = await buildApp({ store, verify: neonVerifier(AUTH_URL, jwks) });
 });
 
@@ -163,4 +164,33 @@ test("changes a bmail address without giving the old one away", async () => {
   assert.equal((await rename(second, jwt2, newName)).statusCode, 409);
   assert.equal((await rename(second, jwt2, oldName)).statusCode, 409);
   assert.equal((await rename(first, jwt, oldName)).json().bmail, old);
+});
+
+test("owners and admins assign roles; only owners touch admins", async () => {
+  const boss = await token({ email: OWNER });
+  const [a, b] = ["a", "b"].map((n) => `role-${n}-${Date.now()}@example.com`);
+  const jwtA = await token({ email: a });
+  const jwtB = await token({ email: b });
+  const roles = (who, jwt, payload) =>
+    app.inject({
+      method: payload ? "PATCH" : "GET",
+      url: `/api/roles/${who}`,
+      headers: { authorization: `Bearer ${jwt}` },
+      ...(payload && { payload }),
+    });
+
+  const owner = (await call("POST", boss, { userId }, OWNER)).json();
+  assert.equal(owner.role, "owner");
+  const userA = (await call("POST", jwtA, { userId }, a)).json();
+  const userB = (await call("POST", jwtB, { userId }, b)).json();
+  assert.equal(userA.role, "user");
+
+  assert.equal((await roles(a, jwtA)).statusCode, 403);
+  assert.equal((await roles(a, jwtA, { bmail: userA.bmail, role: "admin" })).statusCode, 403);
+  assert.equal((await roles(OWNER, boss, { bmail: userA.bmail, role: "owner" })).statusCode, 400);
+  assert.equal((await roles(OWNER, boss, { bmail: userA.bmail, role: "admin" })).statusCode, 200);
+  assert.equal((await roles(a, jwtA, { bmail: userB.bmail, role: "tester" })).statusCode, 200);
+  assert.equal((await roles(a, jwtA, { bmail: userB.bmail, role: "admin" })).statusCode, 403);
+  assert.equal((await roles(a, jwtA, { bmail: owner.bmail, role: "user" })).statusCode, 403);
+  assert.equal((await call("GET", jwtB, undefined, b)).json().role, "tester");
 });

@@ -1,16 +1,19 @@
 import pg from "pg";
 import { createMail } from "./bmail.js";
 
-const toUser = (row) => ({
-  userId: row.user_id,
-  email: row.email,
-  bmail: row.bmail,
-  storageLimitBytes: Number(row.storage_limit_bytes),
-  storageUsedBytes: Number(row.storage_used_bytes),
-  createdAt: row.created_at.toISOString(),
-});
+export async function createStore(databaseUrl, storageLimitBytes, ownerEmails = []) {
+  const owners = new Set(ownerEmails);
+  const roleOf = (row) => (owners.has(row.email) ? "owner" : row.role);
+  const toUser = (row) => ({
+    userId: row.user_id,
+    email: row.email,
+    bmail: row.bmail,
+    role: roleOf(row),
+    storageLimitBytes: Number(row.storage_limit_bytes),
+    storageUsedBytes: Number(row.storage_used_bytes),
+    createdAt: row.created_at.toISOString(),
+  });
 
-export async function createStore(databaseUrl, storageLimitBytes) {
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 10_000 });
   // An idle connection dropping (Neon suspends idle databases) must not crash the process.
   pool.on("error", (error) => console.error("Database connection error:", error.message));
@@ -24,6 +27,8 @@ export async function createStore(databaseUrl, storageLimitBytes) {
       storage_used_bytes  bigint NOT NULL DEFAULT 0,
       created_at          timestamptz NOT NULL DEFAULT now()
     )`);
+
+  await pool.query("ALTER TABLE bos_users ADD COLUMN IF NOT EXISTS role text NOT NULL DEFAULT 'user'");
 
   const find = async (email) => {
     const { rows } = await pool.query("SELECT * FROM bos_users WHERE email = $1", [email]);
@@ -70,6 +75,17 @@ export async function createStore(databaseUrl, storageLimitBytes) {
 
   return {
     find,
+    async findByBmail(bmail) {
+      const { rows } = await pool.query("SELECT * FROM bos_users WHERE bmail = $1", [bmail]);
+      return rows[0] && toUser(rows[0]);
+    },
+    async members() {
+      const { rows } = await pool.query("SELECT email, bmail, role FROM bos_users ORDER BY bmail");
+      return rows.map((row) => ({ bmail: row.bmail, role: roleOf(row) }));
+    },
+    async setRole(email, role) {
+      await pool.query("UPDATE bos_users SET role = $2 WHERE email = $1", [email, role]);
+    },
     mail: await createMail(pool),
     async ping() {
       await pool.query("SELECT 1");
