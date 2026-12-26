@@ -1127,6 +1127,73 @@ wifiButton?.addEventListener("click", () => {
 });
 
 // ==========================================
+// PREFERENCES
+// ==========================================
+
+const PREFERENCES_KEY = "bos_settings";
+
+const defaultPreferences = {
+    clock24: false,
+    seconds: true,
+    showDate: true,
+    wallpaper: "nebula",
+    largeText: false,
+    confirmLogout: true
+};
+
+let preferences = { ...defaultPreferences };
+
+try {
+    Object.assign(preferences, JSON.parse(localStorage.getItem(PREFERENCES_KEY)));
+} catch (error) {
+    console.error("Settings error:", error);
+}
+
+const preferenceInputs = document.querySelectorAll("[data-setting]");
+
+// Shows the saved choices in Settings and applies them to the desktop.
+function applyPreferences() {
+
+    preferenceInputs.forEach(input => {
+        const value = preferences[input.dataset.setting];
+        if (input.type === "checkbox") input.checked = value;
+        else input.value = value;
+    });
+
+    document.body.dataset.wallpaper = preferences.wallpaper;
+    document.documentElement.classList.toggle("large-text", preferences.largeText);
+
+}
+
+preferenceInputs.forEach(input => {
+    input.addEventListener("change", () => {
+        preferences[input.dataset.setting] =
+            input.type === "checkbox" ? input.checked : input.value;
+        localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+        applyPreferences();
+        updateClock();
+    });
+});
+
+document.querySelector(".reset-settings-button")
+    .addEventListener("click", () => {
+        preferences = { ...defaultPreferences };
+        localStorage.removeItem(PREFERENCES_KEY);
+        applyPreferences();
+        updateClock();
+    });
+
+document.querySelector(".clear-files-button")
+    .addEventListener("click", () => {
+        if (!confirm("Delete every file saved in this browser? This can't be undone.")) return;
+        localStorage.removeItem(STORAGE_KEY);
+        // Reload so File Explorer and the editor don't keep a deleted file open.
+        location.reload();
+    });
+
+applyPreferences();
+
+// ==========================================
 // 21. CLOCK
 // ==========================================
 
@@ -1137,9 +1204,19 @@ const clock = document.querySelector(".top-bar p1");
 
 function updateClock() {
 
-    if (clock) {
-        clock.textContent = new Date().toLocaleString();
-    }
+    if (!clock) return;
+
+    const time = {
+        hour: "numeric",
+        minute: "2-digit",
+        second: preferences.seconds ? "2-digit" : undefined,
+        hourCycle: preferences.clock24 ? "h23" : "h12"
+    };
+
+    clock.textContent = preferences.showDate
+        ? new Date().toLocaleString([], { dateStyle: "short" }) + ", "
+            + new Date().toLocaleTimeString([], time)
+        : new Date().toLocaleTimeString([], time);
 
 }
 
@@ -1154,7 +1231,7 @@ setInterval(updateClock, 1000);
 document.querySelector(".logout-button")
     ?.addEventListener("click", async () => {
 
-        if (!confirm("Are you sure you want to log out?")) return;
+        if (preferences.confirmLogout && !confirm("Are you sure you want to log out?")) return;
 
         try {
 

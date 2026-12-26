@@ -524,6 +524,52 @@ body {
     border-radius: 6px;
 }
 
+.setting-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.setting-row input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #00e599;
+}
+
+.setting-row select,
+.setting-button {
+    padding: 6px 12px;
+    background: #1c2433;
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.large-text {
+    font-size: 118%;
+}
+
+body[data-wallpaper="ocean"] {
+    background: linear-gradient(160deg, #021526, #065a82 55%, #1c7293);
+}
+
+body[data-wallpaper="forest"] {
+    background: linear-gradient(160deg, #07130d, #14532d 55%, #3f6212);
+}
+
+body[data-wallpaper="sunset"] {
+    background: linear-gradient(160deg, #240b36, #9d174d 55%, #c2410c);
+}
+
+body[data-wallpaper="midnight"] {
+    background: #05070a;
+}
+
 /* ==========================================
    TEXT EDITOR WINDOW
 ========================================== */

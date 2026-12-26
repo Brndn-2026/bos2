@@ -18,18 +18,7 @@
         <button class="logout-button">Logout</button>
         <button class="wifi-button">Wifi</button>
 
-        <p1>
-            <script>
-                const timeDisplay = document.querySelector('p1');
-
-                function updateTime() {
-                    timeDisplay.textContent = new Date().toLocaleString();
-                }
-
-                updateTime();
-                setInterval(updateTime, 1000);
-            </script>
-        </p1>
+        <p1></p1>
     </div>
 
     <!-- DESKTOP -->
@@ -201,6 +190,9 @@
 
             <div class="general-section" style="display:none;">
                 <h3>General</h3>
+                <label class="setting-row">24-hour clock<input type="checkbox" data-setting="clock24"></label>
+                <label class="setting-row">Show seconds<input type="checkbox" data-setting="seconds"></label>
+                <label class="setting-row">Show the date<input type="checkbox" data-setting="showDate"></label>
             </div>
 
             <div class="account-section" style="display:none;">
@@ -227,14 +219,31 @@
 
             <div class="appearance-section" style="display:none;">
                 <h3>Appearance</h3>
+                <label class="setting-row">Wallpaper
+                    <select data-setting="wallpaper">
+                        <option value="nebula">Nebula</option>
+                        <option value="ocean">Ocean</option>
+                        <option value="forest">Forest</option>
+                        <option value="sunset">Sunset</option>
+                        <option value="midnight">Midnight</option>
+                    </select>
+                </label>
+                <label class="setting-row">Larger text<input type="checkbox" data-setting="largeText"></label>
             </div>
 
             <div class="privacy-section" style="display:none;">
                 <h3>Privacy</h3>
+                <label class="setting-row">Ask before logging out<input type="checkbox" data-setting="confirmLogout"></label>
+                <p class="setting-row">Files saved in this browser
+                    <button type="button" class="setting-button clear-files-button">Delete all files</button>
+                </p>
             </div>
 
             <div class="advanced-section" style="display:none;">
                 <h3>Advanced</h3>
+                <p class="setting-row">Settings are saved in this browser.
+                    <button type="button" class="setting-button reset-settings-button">Reset to defaults</button>
+                </p>
             </div>
 
             <div class="about-section" style="display:none;">
