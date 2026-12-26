@@ -437,6 +437,44 @@ body {
     margin-bottom: 15px;
 }
 
+.account-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.account-field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.account-field input {
+    min-width: 0;
+    padding: 9px;
+    background: rgba(255, 255, 255, 0.05);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 6px;
+    user-select: text;
+}
+
+.account-form button {
+    padding: 8px 14px;
+    background: rgba(255, 255, 255, 0.08);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.account-status {
+    margin-top: 10px;
+}
+
 /* ==========================================
    TEXT EDITOR WINDOW
 ========================================== */

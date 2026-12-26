@@ -140,3 +140,27 @@ test("lets the Render and Live Server pages call the API, and no other origin", 
   }
   assert.equal((await preflight("https://evil.example")).headers["access-control-allow-origin"], undefined);
 });
+
+test("changes a bmail address without giving the old one away", async () => {
+  const first = `rename-${Date.now()}@example.com`;
+  const second = `${first.split("@")[0]}@other.example`;
+  const jwt = await token({ email: first });
+  const jwt2 = await token({ email: second });
+  const rename = (who, auth, name) =>
+    app.inject({
+      method: "PATCH",
+      url: `/api/user-data/${who}`,
+      headers: { authorization: `Bearer ${auth}` },
+      payload: { name },
+    });
+  const old = (await call("POST", jwt, { userId }, first)).json().bmail;
+  await call("POST", jwt2, { userId }, second);
+  const oldName = old.split("@")[0];
+  const newName = `new-${Date.now()}`;
+
+  assert.equal((await rename(first, jwt, "no spaces")).statusCode, 400);
+  assert.equal((await rename(first, jwt, newName.toUpperCase())).json().bmail, `${newName}@bmail.bos`);
+  assert.equal((await rename(second, jwt2, newName)).statusCode, 409);
+  assert.equal((await rename(second, jwt2, oldName)).statusCode, 409);
+  assert.equal((await rename(first, jwt, oldName)).json().bmail, old);
+});

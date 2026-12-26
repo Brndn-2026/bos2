@@ -710,20 +710,28 @@ const API_URL = location.hostname === "bos2.onrender.com" || location.port === "
     ? "https://bos-test-production.up.railway.app"
     : "";
 
-// Calls the Bmail API as the signed-in user. Returns the response JSON.
-async function mailRequest(path = "", options = {}) {
+// The signed-in user's API path segment and request headers.
+async function signedIn() {
 
     const session = await auth?.getSession();
     const token = session?.data?.session?.token;
     const email = session?.data?.user?.email;
 
-    if (!token || !email) throw new Error("Sign in to use Bmail.");
+    if (!token || !email) throw new Error("Sign in first.");
 
-    const headers = { Authorization: "Bearer " + token };
+    return {
+        user: encodeURIComponent(email),
+        headers: { Authorization: "Bearer " + token }
+    };
+}
+
+// Calls an API route as the signed-in user. Returns the response JSON.
+async function apiRequest(route, path = "", options = {}) {
+
+    const { user, headers } = await signedIn();
     if (options.body) headers["Content-Type"] = "application/json";
 
-    const user = encodeURIComponent(email);
-    const send = () => fetch(`${API_URL}/api/bmail/${user}${path}`, { ...options, headers });
+    const send = () => fetch(`${API_URL}/api/${route}/${user}${path}`, { ...options, headers });
 
     let response = await send();
     let data = response.status === 204 ? null : await response.json();
@@ -739,10 +747,12 @@ async function mailRequest(path = "", options = {}) {
         data = response.status === 204 ? null : await response.json();
     }
 
-    if (!response.ok) throw new Error(data?.error || "Bmail request failed.");
+    if (!response.ok) throw new Error(data?.error || "Request failed.");
 
     return data;
 }
+
+const mailRequest = (path, options) => apiRequest("bmail", path, options);
 
 async function showFolder(folder) {
 
@@ -890,6 +900,49 @@ mailForm.addEventListener("submit", async e => {
 // 18. SETTINGS NAVIGATION
 // ==========================================
 
+const accountForm = document.querySelector(".account-form");
+const accountAddress = document.querySelector(".account-address");
+const accountStatus = document.querySelector(".account-status");
+
+async function showAccount() {
+
+    accountStatus.textContent = "";
+
+    try {
+        accountAddress.textContent = (await apiRequest("user-data")).bmail;
+    } catch (error) {
+        accountStatus.textContent = error.message;
+    }
+}
+
+accountForm.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const button = accountForm.querySelector("button");
+    button.disabled = true;
+    accountStatus.textContent = "Saving...";
+
+    try {
+
+        const account = await apiRequest("user-data", "", {
+            method: "PATCH",
+            body: JSON.stringify({ name: accountForm.elements.name.value })
+        });
+
+        accountAddress.textContent = account.bmail;
+        bmail.querySelector(".bmail-address").textContent = account.bmail;
+        accountForm.reset();
+        accountStatus.textContent = "Address changed.";
+
+    } catch (error) {
+        accountStatus.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+
+});
+
 window.openSection2 = function (sectionName) {
 
     const sections = [
@@ -902,6 +955,8 @@ window.openSection2 = function (sectionName) {
     ];
 
     if (!sections.includes(sectionName)) return;
+
+    if (sectionName === "Account") showAccount();
 
     sections.forEach(name => {
 
