@@ -14,6 +14,9 @@ One Node service serves the BOS pages and a typed REST API.
 | GET | `/api/user-data/:email` | Returns the record, 404 if not registered |
 | GET | `/openapi.json` | OpenAPI description |
 
+The copy of the pages at https://bos2.onrender.com calls this API at
+https://bos-test-production.up.railway.app. It is the only other origin allowed.
+
 The user-data routes need `Authorization: Bearer <Neon Auth JWT>` for a verified
 account with the same email.
 

@@ -123,3 +123,17 @@ test("sends, reads and deletes bmail between accounts", async () => {
   await client.query("DELETE FROM bos_users WHERE email = ANY($1)", [[other, twin]]);
   await client.end();
 });
+
+test("lets the Render pages call the API, and no other origin", async () => {
+  const preflight = (origin) =>
+    app.inject({
+      method: "OPTIONS",
+      url: `/api/bmail/${email}/inbox/1`,
+      headers: { origin, "access-control-request-method": "DELETE" },
+    });
+  const allowed = await preflight("https://bos2.onrender.com");
+  assert.equal(allowed.statusCode, 204);
+  assert.equal(allowed.headers["access-control-allow-origin"], "https://bos2.onrender.com");
+  assert.match(allowed.headers["access-control-allow-methods"], /DELETE/);
+  assert.equal((await preflight("https://evil.example")).headers["access-control-allow-origin"], undefined);
+});
