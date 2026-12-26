@@ -15,7 +15,8 @@ One Node service serves the BOS pages and a typed REST API.
 | GET | `/openapi.json` | OpenAPI description |
 
 The copy of the pages at https://bos2.onrender.com calls this API at
-https://bos-test-production.up.railway.app. It is the only other origin allowed.
+https://bos-test-production.up.railway.app. So does VS Code Live Server
+(port 5500), which means testing there uses production data.
 
 The user-data routes need `Authorization: Bearer <Neon Auth JWT>` for a verified
 account with the same email.

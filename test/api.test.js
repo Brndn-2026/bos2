@@ -124,7 +124,7 @@ test("sends, reads and deletes bmail between accounts", async () => {
   await client.end();
 });
 
-test("lets the Render pages call the API, and no other origin", async () => {
+test("lets the Render and Live Server pages call the API, and no other origin", async () => {
   const preflight = (origin) =>
     app.inject({
       method: "OPTIONS",
@@ -135,5 +135,8 @@ test("lets the Render pages call the API, and no other origin", async () => {
   assert.equal(allowed.statusCode, 204);
   assert.equal(allowed.headers["access-control-allow-origin"], "https://bos2.onrender.com");
   assert.match(allowed.headers["access-control-allow-methods"], /DELETE/);
+  for (const origin of ["http://localhost:5500", "http://127.0.0.1:5500"]) {
+    assert.equal((await preflight(origin)).headers["access-control-allow-origin"], origin);
+  }
   assert.equal((await preflight("https://evil.example")).headers["access-control-allow-origin"], undefined);
 });

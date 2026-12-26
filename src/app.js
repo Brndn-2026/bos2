@@ -10,7 +10,8 @@ import { ApiError, EmailParams, Health, RegisterBody, UserData } from "./schemas
 const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
 
 // The BOS pages hosted somewhere else, which call this API from the browser.
-const ORIGINS = ["https://bos2.onrender.com"];
+// Port 5500 is VS Code Live Server.
+const ORIGINS = ["https://bos2.onrender.com", "http://localhost:5500", "http://127.0.0.1:5500"];
 
 export async function buildApp({ store, verify, logger = false }) {
   const app = Fastify({
