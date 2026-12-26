@@ -4,16 +4,16 @@ import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import pg from "pg";
 import { buildApp } from "../src/app.js";
 import { neonVerifier } from "../src/auth.js";
-import { createStore, type UserStore } from "../src/store.js";
+import { createStore } from "../src/store.js";
 
 const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "postgres://bos:bos@localhost:5432/bos";
 const AUTH_URL = "https://auth.example.test/neondb/auth";
 const email = `test-${Date.now()}@example.com`;
 const userId = "7b0f4c1e-2a53-4d0e-9a1b-3f2f6f0d8c11";
 
-let store: UserStore;
-let app: Awaited<ReturnType<typeof buildApp>>;
-let token: (claims?: Record<string, unknown>, expires?: string) => Promise<string>;
+let store;
+let app;
+let token;
 
 before(async () => {
   const { publicKey, privateKey } = await generateKeyPair("EdDSA");
@@ -39,7 +39,7 @@ after(async () => {
   await client.end();
 });
 
-const call = async (method: "GET" | "POST", jwt?: string, payload?: object, who = email) =>
+const call = async (method, jwt, payload, who = email) =>
   app.inject({
     method,
     url: `/api/user-data/${encodeURIComponent(who)}`,
@@ -79,7 +79,7 @@ test("registers once, then returns the stored record", async () => {
 
 test("serves the pages but not the source", async () => {
   assert.equal((await app.inject("/desktop.html")).statusCode, 200);
-  for (const url of ["/package.json", "/src/server.ts", "/ISSUES.txt", "/.github/copilot-memories.jsonl"]) {
+  for (const url of ["/package.json", "/src/server.js", "/ISSUES.txt", "/.github/copilot-memories.jsonl"]) {
     assert.equal((await app.inject(url)).statusCode, 404, url);
   }
 });
