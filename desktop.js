@@ -705,8 +705,8 @@ function showMailPanel(panel) {
     mailStatus.textContent = "";
 }
 
-// The copy on Render has no API of its own, so it calls the Node server on Railway.
-const API_URL = location.hostname === "bos2.onrender.com"
+// Render and Live Server (port 5500) have no API, so they call the Node server on Railway.
+const API_URL = location.hostname === "bos2.onrender.com" || location.port === "5500"
     ? "https://bos-test-production.up.railway.app"
     : "";
 
