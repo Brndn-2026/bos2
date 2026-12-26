@@ -27,6 +27,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const explorer = document.getElementById("file-explorer-app");
     const settings = document.getElementById("settings-app");
     const editor = document.getElementById("text-editor-app");
+    const bmail = document.getElementById("bmail-app");
 
     const editorArea = editor?.querySelector("textarea");
 
@@ -36,7 +37,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     window.openapp = function (appName) {
 
-        [explorer, settings, editor].forEach(app => {
+        [explorer, settings, editor, bmail].forEach(app => {
             if (app) app.style.display = "none";
         });
 
@@ -51,6 +52,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (appName === "text-editor" && editor) {
             editor.style.display = "block";
             editorArea?.focus();
+        }
+
+        if (appName === "bmail" && bmail) {
+            bmail.style.display = "flex";
+            showFolder("inbox");
         }
 
     };
@@ -668,6 +674,214 @@ editorArea?.addEventListener("keydown", e => {
 });
 
 // ==========================================
+// BMAIL
+// ==========================================
+
+setupWindow(
+    bmail,
+    ".bmail-title",
+    ".close-bmail-button",
+    ".minimize-bmail-button",
+    ".maximize-bmail-button"
+);
+
+document.querySelector(".bmail-desktop-icon")
+    ?.addEventListener("click", () => openapp("bmail"));
+
+const mailList = bmail.querySelector(".bmail-list");
+const mailReader = bmail.querySelector(".bmail-reader");
+const mailForm = bmail.querySelector(".bmail-form");
+const mailStatus = bmail.querySelector(".bmail-status");
+
+let mailFolder = "inbox";
+let openMessage = null;
+// Raised on every view change, so a slow reply can't overwrite a newer view.
+let mailView = 0;
+
+function showMailPanel(panel) {
+    [mailList, mailReader, mailForm].forEach(element => {
+        element.hidden = element !== panel;
+    });
+    mailStatus.textContent = "";
+}
+
+// Calls the Bmail API as the signed-in user. Returns the response JSON.
+async function mailRequest(path = "", options = {}) {
+
+    const session = await auth?.getSession();
+    const token = session?.data?.session?.token;
+    const email = session?.data?.user?.email;
+
+    if (!token || !email) throw new Error("Sign in to use Bmail.");
+
+    const headers = { Authorization: "Bearer " + token };
+    if (options.body) headers["Content-Type"] = "application/json";
+
+    const user = encodeURIComponent(email);
+    const send = () => fetch(`/api/bmail/${user}${path}`, { ...options, headers });
+
+    let response = await send();
+    let data = response.status === 204 ? null : await response.json();
+
+    // First use: give this account its bmail address, then try again.
+    if (data?.error === "User is not registered") {
+        await fetch(`/api/user-data/${user}`, {
+            method: "POST",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: crypto.randomUUID() })
+        });
+        response = await send();
+        data = response.status === 204 ? null : await response.json();
+    }
+
+    if (!response.ok) throw new Error(data?.error || "Bmail request failed.");
+
+    return data;
+}
+
+async function showFolder(folder) {
+
+    const view = ++mailView;
+    mailFolder = folder;
+    showMailPanel(mailList);
+    mailList.replaceChildren();
+    mailStatus.textContent = "Loading...";
+
+    bmail.querySelector(".bmail-inbox-button")
+        .classList.toggle("active", folder === "inbox");
+    bmail.querySelector(".bmail-sent-button")
+        .classList.toggle("active", folder === "sent");
+
+    try {
+
+        const { address, messages } = await mailRequest("/" + folder);
+        if (view !== mailView) return;
+
+        bmail.querySelector(".bmail-address").textContent = address;
+        mailStatus.textContent = messages.length ? "" : "No mail here yet.";
+
+        messages.forEach(message => {
+
+            const row = document.createElement("button");
+            row.className = "bmail-row";
+            row.classList.toggle("unread", folder === "inbox" && !message.read);
+
+            const who = document.createElement("span");
+            who.textContent = folder === "inbox"
+                ? message.from
+                : "To: " + message.to;
+
+            const subject = document.createElement("span");
+            subject.textContent = message.subject || "(no subject)";
+
+            const date = document.createElement("span");
+            date.textContent = new Date(message.createdAt).toLocaleDateString();
+
+            row.append(who, subject, date);
+            row.addEventListener("click", () => readMessage(message));
+            mailList.appendChild(row);
+
+        });
+
+    } catch (error) {
+        if (view === mailView) mailStatus.textContent = error.message;
+    }
+
+}
+
+function readMessage(message) {
+
+    mailView++;
+    openMessage = message;
+    showMailPanel(mailReader);
+
+    mailReader.querySelector(".bmail-subject").textContent =
+        message.subject || "(no subject)";
+    mailReader.querySelector(".bmail-meta").textContent =
+        `From ${message.from} to ${message.to}, ` +
+        new Date(message.createdAt).toLocaleString();
+    mailReader.querySelector(".bmail-text").textContent = message.body;
+
+    if (mailFolder === "inbox" && !message.read) {
+        mailRequest(`/inbox/${message.id}/read`, { method: "POST" })
+            .catch(error => console.error("Bmail:", error));
+    }
+
+}
+
+function composeMail(to = "", subject = "") {
+    mailView++;
+    mailForm.reset();
+    mailForm.elements.to.value = to;
+    mailForm.elements.subject.value = subject.slice(0, 200);
+    showMailPanel(mailForm);
+    mailForm.elements[to ? "body" : "to"].focus();
+}
+
+bmail.querySelector(".bmail-compose-button")
+    .addEventListener("click", () => composeMail());
+
+bmail.querySelector(".bmail-inbox-button")
+    .addEventListener("click", () => showFolder("inbox"));
+
+bmail.querySelector(".bmail-sent-button")
+    .addEventListener("click", () => showFolder("sent"));
+
+bmail.querySelector(".bmail-refresh-button")
+    .addEventListener("click", () => showFolder(mailFolder));
+
+bmail.querySelector(".bmail-reply-button")
+    .addEventListener("click", () => {
+        const subject = openMessage.subject;
+        composeMail(
+            mailFolder === "inbox" ? openMessage.from : openMessage.to,
+            subject.startsWith("Re: ") ? subject : "Re: " + subject
+        );
+    });
+
+bmail.querySelector(".bmail-delete-button")
+    .addEventListener("click", async () => {
+
+        if (!confirm("Delete this message?")) return;
+
+        try {
+            await mailRequest(`/${mailFolder}/${openMessage.id}`, {
+                method: "DELETE"
+            });
+            showFolder(mailFolder);
+        } catch (error) {
+            mailStatus.textContent = error.message;
+        }
+
+    });
+
+mailForm.addEventListener("submit", async e => {
+
+    e.preventDefault();
+
+    const view = mailView;
+    const button = mailForm.querySelector("button");
+    button.disabled = true;
+    mailStatus.textContent = "Sending...";
+
+    try {
+
+        await mailRequest("", {
+            method: "POST",
+            body: JSON.stringify(Object.fromEntries(new FormData(mailForm)))
+        });
+
+        if (view === mailView) await showFolder("sent");
+
+    } catch (error) {
+        mailStatus.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+
+});
+
+// ==========================================
 // 18. SETTINGS NAVIGATION
 // ==========================================
 
@@ -724,7 +938,8 @@ document.querySelector(".menu-button")
         const apps = [
             ["File Explorer", "file-explorer"],
             ["Settings", "settings"],
-            ["Text Editor", "text-editor"]
+            ["Text Editor", "text-editor"],
+            ["Bmail", "bmail"]
         ];
 
         apps.forEach(([name, app]) => {

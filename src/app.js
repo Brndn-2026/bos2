@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import fastifySwagger from "@fastify/swagger";
 import Fastify from "fastify";
+import { registerBmail } from "./bmail.js";
 import { ApiError, EmailParams, Health, RegisterBody, UserData } from "./schemas.js";
 
 // The BOS web pages. Listed one by one so source and repo files are never served.
@@ -95,6 +96,8 @@ export async function buildApp({ store, verify, logger = false }) {
       return reply.code(created ? 201 : 200).send(user);
     },
   );
+
+  registerBmail(app, { store, authorize, errors, security });
 
   app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger());
 

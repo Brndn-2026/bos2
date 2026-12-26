@@ -83,3 +83,43 @@ test("serves the pages but not the source", async () => {
     assert.equal((await app.inject(url)).statusCode, 404, url);
   }
 });
+
+test("sends, reads and deletes bmail between accounts", async () => {
+  const other = `other-${Date.now()}@example.com`;
+  const mine = await token();
+  const theirs = await token({ email: other });
+  const req = (method, url, jwt, payload) =>
+    app.inject({ method, url, headers: { authorization: `Bearer ${jwt}` }, ...(payload && { payload }) });
+  const box = (who, jwt, folder) => req("GET", `/api/bmail/${who}/${folder}`, jwt);
+
+  await call("POST", mine, { userId });
+  // Same name at a different provider must get a different bmail address.
+  const twin = `${email.split("@")[0]}@other.example`;
+  const twinJwt = await token({ email: twin });
+  const a = (await call("POST", mine, { userId })).json().bmail;
+  const b = (await call("POST", twinJwt, { userId }, twin)).json().bmail;
+  assert.notEqual(a, b);
+  const { bmail } = (await call("POST", theirs, { userId }, other)).json();
+
+  const message = { to: bmail, subject: "Hi", body: "<b>hello</b>" };
+  assert.equal((await req("POST", `/api/bmail/${email}`, mine, message)).statusCode, 201);
+  assert.equal((await req("POST", `/api/bmail/${email}`, mine, { ...message, to: "nobody-here" })).statusCode, 404);
+  assert.equal((await box(other, mine, "inbox")).statusCode, 403);
+
+  const [received] = (await box(other, theirs, "inbox")).json().messages;
+  assert.equal(received.body, message.body);
+  assert.equal(received.read, false);
+  // The sender can't mark it read or delete the recipient's copy.
+  assert.equal((await req("POST", `/api/bmail/${email}/inbox/${received.id}/read`, mine)).statusCode, 404);
+  assert.equal((await req("DELETE", `/api/bmail/${email}/inbox/${received.id}`, mine)).statusCode, 404);
+  assert.equal((await req("POST", `/api/bmail/${other}/inbox/${received.id}/read`, theirs)).statusCode, 204);
+  assert.equal((await req("DELETE", `/api/bmail/${other}/inbox/${received.id}`, theirs)).statusCode, 204);
+  assert.equal((await box(other, theirs, "inbox")).json().messages.length, 0);
+  assert.equal((await box(email, mine, "sent")).json().messages.length, 1);
+
+  const client = new pg.Client({ connectionString: DATABASE_URL });
+  await client.connect();
+  await client.query("DELETE FROM bos_mail WHERE sender_email = $1", [email]);
+  await client.query("DELETE FROM bos_users WHERE email = ANY($1)", [[other, twin]]);
+  await client.end();
+});
