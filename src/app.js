@@ -1,29 +1,20 @@
 import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import fastifySwagger from "@fastify/swagger";
-import type { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
-import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
-import type { Verify } from "./auth.js";
+import Fastify from "fastify";
 import { ApiError, EmailParams, Health, RegisterBody, UserData } from "./schemas.js";
-import type { UserStore } from "./store.js";
 
 // The BOS web pages. Listed one by one so source and repo files are never served.
 const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
 
-interface Deps {
-  store: UserStore | undefined;
-  verify: Verify;
-  logger?: boolean;
-}
-
-export async function buildApp({ store, verify, logger = false }: Deps) {
+export async function buildApp({ store, verify, logger = false }) {
   const app = Fastify({
     // Log the route pattern, not the URL: URLs here contain email addresses.
     logger: logger
-      ? { serializers: { req: (req: FastifyRequest) => ({ method: req.method, route: req.routeOptions?.url }) } }
+      ? { serializers: { req: (req) => ({ method: req.method, route: req.routeOptions?.url }) } }
       : false,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
-  }).withTypeProvider<TypeBoxTypeProvider>();
+  });
 
   await app.register(fastifySwagger, {
     openapi: {
@@ -32,7 +23,7 @@ export async function buildApp({ store, verify, logger = false }: Deps) {
     },
   });
 
-  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
+  app.setErrorHandler((error, request, reply) => {
     const status = error.statusCode ?? 500;
     if (status >= 500) request.log.error(error);
     return reply.code(status).send({ error: status >= 500 ? "Internal server error" : error.message });
@@ -40,7 +31,7 @@ export async function buildApp({ store, verify, logger = false }: Deps) {
   app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "Not found" }));
 
   // Every user-data request must carry a token for the same email it asks about.
-  const authorize = async (request: FastifyRequest, reply: FastifyReply) => {
+  const authorize = async (request, reply) => {
     const token = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
     if (!token) return reply.code(401).send({ error: "Missing bearer token" });
 
@@ -49,13 +40,13 @@ export async function buildApp({ store, verify, logger = false }: Deps) {
       user = await verify(token);
     } catch (error) {
       // A JWKS outage is ours to report, not a bad token.
-      const code = (error as { code?: string }).code;
+      const code = error.code;
       if (!code?.startsWith("ERR_J") || code === "ERR_JWKS_TIMEOUT") throw error;
       return reply.code(401).send({ error: "Invalid or expired token" });
     }
     if (!user.emailVerified) return reply.code(403).send({ error: "Email is not verified" });
 
-    const { email } = request.params as { email: string };
+    const { email } = request.params;
     if (user.email !== email.toLowerCase()) {
       return reply.code(403).send({ error: "You can only access your own data" });
     }
@@ -73,7 +64,7 @@ export async function buildApp({ store, verify, logger = false }: Deps) {
       request.log.error(error);
       return reply.code(503).send({ status: "unavailable", detail: "Database unreachable" });
     }
-    return { status: "ok" as const };
+    return { status: "ok" };
   });
 
   app.get(
@@ -83,7 +74,7 @@ export async function buildApp({ store, verify, logger = false }: Deps) {
       schema: { security, params: EmailParams, response: { 200: UserData, 404: ApiError, ...errors } },
     },
     async (request, reply) => {
-      const user = await store!.find(request.params.email.toLowerCase());
+      const user = await store.find(request.params.email.toLowerCase());
       return user ?? reply.code(404).send({ error: "User is not registered" });
     },
   );
@@ -100,7 +91,7 @@ export async function buildApp({ store, verify, logger = false }: Deps) {
       },
     },
     async (request, reply) => {
-      const { user, created } = await store!.register(request.params.email.toLowerCase(), request.body.userId);
+      const { user, created } = await store.register(request.params.email.toLowerCase(), request.body.userId);
       return reply.code(created ? 201 : 200).send(user);
     },
   );

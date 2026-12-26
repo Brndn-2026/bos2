@@ -20,7 +20,7 @@ if (!store) console.warn("DATABASE_URL is not set: user-data routes will answer 
 const app = await buildApp({ store, verify: neonVerifier(NEON_AUTH_URL), logger: true });
 await app.listen({ host: "0.0.0.0", port: Number(PORT) });
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
+for (const signal of ["SIGINT", "SIGTERM"]) {
   process.once(signal, async () => {
     await app.close();
     await store?.close();

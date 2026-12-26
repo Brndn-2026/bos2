@@ -1,4 +1,4 @@
-import { Type, type Static } from "typebox";
+import { Type } from "typebox";
 
 export const EmailParams = Type.Object({
   email: Type.String({ format: "email", maxLength: 254 }),
@@ -17,7 +17,6 @@ export const UserData = Type.Object({
   storageUsedBytes: Type.Integer({ minimum: 0 }),
   createdAt: Type.String({ format: "date-time" }),
 });
-export type UserData = Static<typeof UserData>;
 
 export const ApiError = Type.Object({ error: Type.String() });
 

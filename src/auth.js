@@ -1,9 +1,7 @@
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
-
-export type Verify = (token: string) => Promise<{ email: string; emailVerified: boolean }>;
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 /** Verifies the JWT that Neon Auth issues to a signed-in browser. */
-export function neonVerifier(authUrl: string, getKey?: JWTVerifyGetKey): Verify {
+export function neonVerifier(authUrl, getKey) {
   const keys = getKey ?? createRemoteJWKSet(new URL(`${authUrl}/.well-known/jwks.json`));
   const origin = new URL(authUrl).origin;
 
