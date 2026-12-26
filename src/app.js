@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import fastifyCors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
 import fastifySwagger from "@fastify/swagger";
 import Fastify from "fastify";
@@ -8,6 +9,9 @@ import { ApiError, EmailParams, Health, RegisterBody, UserData } from "./schemas
 // The BOS web pages. Listed one by one so source and repo files are never served.
 const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
 
+// The BOS pages hosted somewhere else, which call this API from the browser.
+const ORIGINS = ["https://bos2.onrender.com"];
+
 export async function buildApp({ store, verify, logger = false }) {
   const app = Fastify({
     // Log the route pattern, not the URL: URLs here contain email addresses.
@@ -15,6 +19,12 @@ export async function buildApp({ store, verify, logger = false }) {
       ? { serializers: { req: (req) => ({ method: req.method, route: req.routeOptions?.url }) } }
       : false,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
+  });
+
+  await app.register(fastifyCors, {
+    origin: ORIGINS,
+    methods: ["GET", "HEAD", "POST", "DELETE"],
+    allowedHeaders: ["Authorization", "Content-Type"],
   });
 
   await app.register(fastifySwagger, {

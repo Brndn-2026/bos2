@@ -705,6 +705,11 @@ function showMailPanel(panel) {
     mailStatus.textContent = "";
 }
 
+// The copy on Render has no API of its own, so it calls the Node server on Railway.
+const API_URL = location.hostname === "bos2.onrender.com"
+    ? "https://bos-test-production.up.railway.app"
+    : "";
+
 // Calls the Bmail API as the signed-in user. Returns the response JSON.
 async function mailRequest(path = "", options = {}) {
 
@@ -718,14 +723,14 @@ async function mailRequest(path = "", options = {}) {
     if (options.body) headers["Content-Type"] = "application/json";
 
     const user = encodeURIComponent(email);
-    const send = () => fetch(`/api/bmail/${user}${path}`, { ...options, headers });
+    const send = () => fetch(`${API_URL}/api/bmail/${user}${path}`, { ...options, headers });
 
     let response = await send();
     let data = response.status === 204 ? null : await response.json();
 
     // First use: give this account its bmail address, then try again.
     if (data?.error === "User is not registered") {
-        await fetch(`/api/user-data/${user}`, {
+        await fetch(`${API_URL}/api/user-data/${user}`, {
             method: "POST",
             headers: { ...headers, "Content-Type": "application/json" },
             body: JSON.stringify({ userId: crypto.randomUUID() })

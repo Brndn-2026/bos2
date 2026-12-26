@@ -65,8 +65,13 @@
       if (!token) throw new Error('No active session.');
       const authorization = `Bearer ${token}`;
 
+      // The copy on Render has no API of its own, so it calls the Node server on Railway.
+      const apiUrl = location.hostname === 'bos2.onrender.com'
+        ? 'https://bos-test-production.up.railway.app'
+        : '';
+
       // 2. POST the new userId so the server registers this user
-      const postRes = await fetch(`/api/user-data/${encodedEmail}`, {
+      const postRes = await fetch(`${apiUrl}/api/user-data/${encodedEmail}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -82,7 +87,7 @@
       }
 
       // 3. GET the full cloud data (bmail, storage limits, etc.) after POST finishes
-      const getRes = await fetch(`/api/user-data/${encodedEmail}`, {
+      const getRes = await fetch(`${apiUrl}/api/user-data/${encodedEmail}`, {
         headers: { Authorization: authorization }
       });
       if (getRes.ok) {
