@@ -904,12 +904,79 @@ const accountForm = document.querySelector(".account-form");
 const accountAddress = document.querySelector(".account-address");
 const accountStatus = document.querySelector(".account-status");
 
+const accountRole = document.querySelector(".account-role");
+const rolesPanel = document.querySelector(".roles-panel");
+
+function roleBadge(element, role) {
+    element.textContent = role;
+    element.dataset.role = role;
+}
+
+// Lists everyone, with a role picker where the signed-in owner or admin may use it.
+function showMembers(members, myRole) {
+
+    const rows = members.map(({ bmail: address, role }) => {
+
+        const row = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = address;
+        row.append(name);
+
+        const choices = myRole === "owner"
+            ? ["admin", "tester", "user"]
+            : ["tester", "user"];
+
+        if (!choices.includes(role)) {
+            const badge = document.createElement("span");
+            badge.className = "role-badge";
+            roleBadge(badge, role);
+            row.append(badge);
+            return row;
+        }
+
+        const select = document.createElement("select");
+        select.setAttribute("aria-label", "Role for " + address);
+        choices.forEach(choice => select.add(new Option(choice, choice)));
+        select.value = role;
+
+        select.addEventListener("change", async () => {
+            select.disabled = true;
+            try {
+                const updated = await apiRequest("roles", "", {
+                    method: "PATCH",
+                    body: JSON.stringify({ bmail: address, role: select.value })
+                });
+                showMembers(updated, myRole);
+                accountStatus.textContent = "Role saved.";
+            } catch (error) {
+                select.value = role;
+                select.disabled = false;
+                accountStatus.textContent = error.message;
+            }
+        });
+
+        row.append(select);
+        return row;
+    });
+
+    rolesPanel.querySelector(".roles-list").replaceChildren(...rows);
+    rolesPanel.hidden = false;
+}
+
 async function showAccount() {
 
     accountStatus.textContent = "";
 
+    rolesPanel.hidden = true;
+
     try {
-        accountAddress.textContent = (await apiRequest("user-data")).bmail;
+        const account = await apiRequest("user-data");
+        accountAddress.textContent = account.bmail;
+        roleBadge(accountRole, account.role);
+
+        if (account.role === "owner" || account.role === "admin") {
+            showMembers(await apiRequest("roles"), account.role);
+        }
     } catch (error) {
         accountStatus.textContent = error.message;
     }
@@ -933,6 +1000,7 @@ accountForm.addEventListener("submit", async event => {
         accountAddress.textContent = account.bmail;
         bmail.querySelector(".bmail-address").textContent = account.bmail;
         accountForm.reset();
+        await showAccount();
         accountStatus.textContent = "Address changed.";
 
     } catch (error) {

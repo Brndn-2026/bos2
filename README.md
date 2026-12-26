@@ -13,6 +13,8 @@ One Node service serves the BOS pages and a typed REST API.
 | POST | `/api/user-data/:email` | Registers `{ "userId": "<uuid>" }` (201), or returns the existing record (200) |
 | GET | `/api/user-data/:email` | Returns the record, 404 if not registered |
 | PATCH | `/api/user-data/:email` | `{ "name": "<new name>" }` changes the bmail address, 409 if taken |
+| GET | `/api/roles/:email` | Everyone's bmail address and role (owners and admins) |
+| PATCH | `/api/roles/:email` | `{ "bmail", "role": "admin" \| "tester" \| "user" }`; only owners change admins |
 | GET | `/openapi.json` | OpenAPI description |
 
 The copy of the pages at https://bos2.onrender.com calls this API at
@@ -27,6 +29,7 @@ account with the same email.
 | `DATABASE_URL` | yes | |
 | `NEON_AUTH_URL` | no | the project's Neon Auth URL |
 | `STORAGE_LIMIT_BYTES` | no | 1 GiB |
+| `OWNER_EMAILS` | no | none (comma-separated sign-in emails that are owners) |
 | `PORT` | no | 8080 |
 
 ```
