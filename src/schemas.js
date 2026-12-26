@@ -9,6 +9,12 @@ export const RegisterBody = Type.Object(
   { additionalProperties: false },
 );
 
+// The part before @bmail.bos.
+export const RenameBody = Type.Object(
+  { name: Type.String({ maxLength: 64, pattern: "^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$" }) },
+  { additionalProperties: false },
+);
+
 export const UserData = Type.Object({
   userId: Type.String({ format: "uuid" }),
   email: Type.String({ format: "email" }),

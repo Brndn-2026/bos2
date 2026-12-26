@@ -4,7 +4,7 @@ import fastifyStatic from "@fastify/static";
 import fastifySwagger from "@fastify/swagger";
 import Fastify from "fastify";
 import { registerBmail } from "./bmail.js";
-import { ApiError, EmailParams, Health, RegisterBody, UserData } from "./schemas.js";
+import { ApiError, EmailParams, Health, RegisterBody, RenameBody, UserData } from "./schemas.js";
 
 // The BOS web pages. Listed one by one so source and repo files are never served.
 const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
@@ -24,7 +24,7 @@ export async function buildApp({ store, verify, logger = false }) {
 
   await app.register(fastifyCors, {
     origin: ORIGINS,
-    methods: ["GET", "HEAD", "POST", "DELETE"],
+    methods: ["GET", "HEAD", "POST", "PATCH", "DELETE"],
     allowedHeaders: ["Authorization", "Content-Type"],
   });
 
@@ -105,6 +105,25 @@ export async function buildApp({ store, verify, logger = false }) {
     async (request, reply) => {
       const { user, created } = await store.register(request.params.email.toLowerCase(), request.body.userId);
       return reply.code(created ? 201 : 200).send(user);
+    },
+  );
+
+  app.patch(
+    "/api/user-data/:email",
+    {
+      preValidation: authorize,
+      schema: {
+        security,
+        params: EmailParams,
+        body: RenameBody,
+        response: { 200: UserData, 404: ApiError, 409: ApiError, ...errors },
+      },
+    },
+    async (request, reply) => {
+      const email = request.params.email.toLowerCase();
+      if (!(await store.find(email))) return reply.code(404).send({ error: "User is not registered" });
+      const user = await store.rename(email, request.body.name.toLowerCase());
+      return user ?? reply.code(409).send({ error: "That address is taken" });
     },
   );
 

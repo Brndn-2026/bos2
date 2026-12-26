@@ -205,8 +205,19 @@
 
             <div class="account-section" style="display:none;">
                 <h3>Account</h3>
-                <p>Manage your account settings here.</p>
-                <p>Warning: Error! API couldn't be reached. Reason: 404 Not Found</p>
+                <p>Your Bmail address: <strong class="account-address">...</strong></p>
+                <form class="account-form">
+                    <label for="account-name">New address</label>
+                    <div class="account-field">
+                        <input id="account-name" name="name" maxlength="64" required
+                               pattern="[A-Za-z0-9]([A-Za-z0-9._\-]*[A-Za-z0-9])?"
+                               title="Letters and numbers, with . _ or - in between"
+                               autocomplete="off" spellcheck="false">
+                        <span>@bmail.bos</span>
+                    </div>
+                    <button type="submit">Change address</button>
+                </form>
+                <p class="account-status" role="status"></p>
             </div>
 
             <div class="appearance-section" style="display:none;">
