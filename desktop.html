@@ -52,6 +52,14 @@
                  alt="" width="32" height="28">
             Text Editor
         </button>
+        <button class="bmail-desktop-icon">
+            <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+                <rect x="4" y="12" width="56" height="40" rx="7" fill="#00e599"/>
+                <path d="M9 19 32 36 55 19" fill="none" stroke="#05070a" stroke-width="4"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Bmail
+        </button>
     </div>
 
     <!-- FILE EXPLORER -->
@@ -129,6 +137,42 @@
         </div>
         <div class="text-editor-content">
             <textarea></textarea>
+        </div>
+    </div>
+
+    <!-- BMAIL -->
+    <div id="bmail-app" style="display:none;">
+        <div class="bmail-title">
+            <h2>Bmail</h2>
+            <span class="bmail-address"></span>
+            <button class="close-bmail-button">Close</button>
+            <button class="minimize-bmail-button">Minimize</button>
+            <button class="maximize-bmail-button">Maximize</button>
+        </div>
+        <div class="bmail-body">
+            <div class="bmail-sidebar">
+                <button class="bmail-compose-button">Compose</button>
+                <button class="bmail-inbox-button">Inbox</button>
+                <button class="bmail-sent-button">Sent</button>
+                <button class="bmail-refresh-button">Refresh</button>
+            </div>
+            <div class="bmail-main">
+                <p class="bmail-status" role="status"></p>
+                <div class="bmail-list"></div>
+                <div class="bmail-reader" hidden>
+                    <h3 class="bmail-subject"></h3>
+                    <p class="bmail-meta"></p>
+                    <div class="bmail-text"></div>
+                    <button class="bmail-reply-button">Reply</button>
+                    <button class="bmail-delete-button">Delete</button>
+                </div>
+                <form class="bmail-form" hidden>
+                    <input name="to" placeholder="To (name@bmail.bos)" maxlength="254" required>
+                    <input name="subject" placeholder="Subject" maxlength="200">
+                    <textarea name="body" placeholder="Message" maxlength="10000"></textarea>
+                    <button type="submit">Send</button>
+                </form>
+            </div>
         </div>
     </div>
 
