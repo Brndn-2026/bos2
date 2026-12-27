@@ -50,7 +50,7 @@
       <form id="auth-form">
         <input type="email" id="email" placeholder="Email" required />
         <input type="password" id="password" placeholder="Password" required />
-        <button type="submit">Sign In</button>
+        <button type="submit" id="signin-btn" disabled>Sign In</button>
         <button type="button" id="signup-btn" class="btn-secondary">Create Account</button>
       </form>
     </div>
@@ -135,6 +135,9 @@
         completeLogin(email);
       }
     });
+
+    // Enabled only now: submitting earlier would reload the page and clear the form.
+    document.getElementById('signin-btn').disabled = false;
 
     // 4. Email Sign-Up
     document.getElementById('signup-btn').addEventListener('click', async () => {
