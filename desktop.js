@@ -1316,6 +1316,16 @@ function setupWindow(
 
     maximize?.addEventListener("click", () => {
         if (!maximized) {
+            
+    // Initialize BMessage window controls and dragging
+    setupWindow(
+        bmessage,
+        ".bmessage-title",
+        ".close-bmessage-button",
+        ".minimize-bmessage-button",
+        ".maximize-bmessage-button"
+    );
+
             const rect = windowElement.getBoundingClientRect();
 
             previousSize = {
