@@ -168,8 +168,10 @@
     </div>
 
     <!-- BMESSAGE -->
+
 <div id="bmessage-app" style="display:none;">
 
+    <!-- WINDOW TITLE BAR -->
     <div class="bmessage-title">
         <h2>BMessage</h2>
         <span class="bmessage-account"></span>
@@ -189,60 +191,101 @@
                 <button class="bmessage-new-button">+</button>
             </div>
 
-            <input class="bmessage-search"
-                   type="search"
-                   placeholder="Search people...">
+            <!-- USER SEARCH -->
+            <input
+                class="bmessage-search"
+                type="search"
+                placeholder="Search people..."
+                autocomplete="off"
+            >
 
             <div class="bmessage-search-results"></div>
 
-            <button class="bmessage-chats-tab">Chats</button>
-            <button class="bmessage-groups-tab">Groups</button>
+            <!-- TABS -->
+            <div class="bmessage-tabs">
+                <button class="bmessage-chats-tab active">
+                    Chats
+                </button>
 
-            <div class="bmessage-conversation-list"></div>
+                <button class="bmessage-groups-tab">
+                    Groups
+                </button>
+            </div>
+
+            <!-- CONVERSATION LIST -->
+            <div class="bmessage-conversations"></div>
 
         </aside>
 
         <!-- CHAT AREA -->
         <main class="bmessage-main">
 
+            <!-- EMPTY STATE -->
             <div class="bmessage-empty">
                 <h2>BMessage</h2>
                 <p>Select a conversation to start messaging.</p>
             </div>
 
+            <!-- ACTIVE CHAT -->
             <div class="bmessage-chat" hidden>
 
+                <!-- CHAT HEADER -->
                 <header class="bmessage-chat-header">
+
                     <div>
                         <h3 class="bmessage-chat-name"></h3>
+
                         <p class="bmessage-chat-members"></p>
+
+                        <p class="bmessage-chat-status"
+                           role="status"></p>
                     </div>
 
-                    <button class="bmessage-group-settings" hidden>
+                    <button
+                        class="bmessage-group-settings"
+                        hidden
+                    >
                         Group settings
                     </button>
+
                 </header>
 
+                <!-- MESSAGES -->
                 <div class="bmessage-messages"></div>
 
-                <p class="bmessage-typing" role="status"></p>
+                <!-- TYPING INDICATOR -->
+                <p
+                    class="bmessage-typing"
+                    role="status"
+                ></p>
 
-                <form class="bmessage-compose">
-                    <textarea name="body"
-                              placeholder="Write a message..."
-                              maxlength="10000"
-                              required></textarea>
-                    <button type="submit">Send</button>
+                <!-- MESSAGE COMPOSER -->
+                <form class="bmessage-send-form">
+
+                    <textarea
+                        name="body"
+                        placeholder="Write a message..."
+                        maxlength="10000"
+                        required
+                    ></textarea>
+
+                    <button type="submit">
+                        Send
+                    </button>
+
                 </form>
 
             </div>
 
             <!-- NEW CONVERSATION -->
             <div class="bmessage-new-chat" hidden>
+
                 <h2>New conversation</h2>
 
-                <input class="bmessage-recipient"
-                       placeholder="Find someone by BMail">
+                <input
+                    class="bmessage-recipient"
+                    placeholder="Find someone by BMail"
+                >
 
                 <div class="bmessage-recipient-results"></div>
 
@@ -253,20 +296,27 @@
                 <button class="bmessage-cancel-new">
                     Cancel
                 </button>
+
             </div>
 
             <!-- GROUP CREATION -->
             <div class="bmessage-group-create" hidden>
+
                 <h2>Create group</h2>
 
-                <input class="bmessage-group-name"
-                       placeholder="Group name"
-                       maxlength="80">
+                <input
+                    class="bmessage-group-name"
+                    placeholder="Group name"
+                    maxlength="80"
+                >
 
-                <input class="bmessage-group-members"
-                       placeholder="Add people by BMail">
+                <input
+                    class="bmessage-group-members"
+                    placeholder="Add people by BMail"
+                >
 
                 <div class="bmessage-group-selected"></div>
+
                 <div class="bmessage-group-results"></div>
 
                 <button class="bmessage-group-submit">
@@ -276,6 +326,7 @@
                 <button class="bmessage-group-cancel">
                     Cancel
                 </button>
+
             </div>
 
         </main>
@@ -283,6 +334,7 @@
     </div>
 
 </div>
+
 
     <!-- SETTINGS -->
     <div id="settings-app" style="display:none;">

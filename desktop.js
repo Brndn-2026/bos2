@@ -1,5 +1,5 @@
-
 document.addEventListener("DOMContentLoaded", async () => {
+    "use strict";
 
     // ==========================================
     // 1. NEON AUTH
@@ -15,7 +15,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         auth = createAuthClient(
             "https://ep-green-truth-beefnfrj.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth"
         );
-
     } catch (error) {
         console.error("Neon Auth error:", error);
     }
@@ -28,67 +27,89 @@ document.addEventListener("DOMContentLoaded", async () => {
     const settings = document.getElementById("settings-app");
     const editor = document.getElementById("text-editor-app");
     const bmail = document.getElementById("bmail-app");
+    const bmessage = document.getElementById("bmessage-app");
 
     const editorArea = editor?.querySelector("textarea");
 
     // ==========================================
-    // 3. APPLICATION MANAGEMENT
+// APPLICATION MANAGEMENT
+// ==========================================
+
+window.openapp = function (appName) {
+
+    const apps = [
+        explorer,
+        settings,
+        editor,
+        bmail,
+        bmessage
+    ];
+
+    apps.forEach(app => {
+        if (app) app.style.display = "none";
+    });
+
+    switch (appName) {
+
+        case "file-explorer":
+            if (explorer) explorer.style.display = "block";
+            break;
+
+        case "settings":
+            if (settings) settings.style.display = "flex";
+            break;
+
+        case "text-editor":
+            if (editor) {
+                editor.style.display = "block";
+                editorArea?.focus();
+            }
+            break;
+
+        case "bmail":
+            if (bmail) {
+                bmail.style.display = "flex";
+                showFolder("inbox");
+            }
+            break;
+
+        case "bmessage":
+            if (bmessage) {
+                bmessage.style.display = "flex";
+
+                if (typeof loadBMessageConversations === "function") {
+                    loadBMessageConversations();
+                }
+
+                if (typeof connectBMessageSocket === "function") {
+                    connectBMessageSocket();
+                }
+            }
+            break;
+    }
+};
+
+    // ==========================================
+    // 3. WINDOW MANAGEMENT
     // ==========================================
 
-    window.openapp = function (appName) {
-
-        [explorer, settings, editor, bmail].forEach(app => {
-            if (app) app.style.display = "none";
-        });
-
-        if (appName === "file-explorer" && explorer) {
-            explorer.style.display = "block";
-        }
-
-        if (appName === "settings" && settings) {
-            settings.style.display = "flex";
-        }
-
-        if (appName === "text-editor" && editor) {
-            editor.style.display = "block";
-            editorArea?.focus();
-        }
-
-        if (appName === "bmail" && bmail) {
-            bmail.style.display = "flex";
-            showFolder("inbox");
-        }
-
-    };
-
-    // ==========================================
-    // 4. DESKTOP BUTTONS
-    // ==========================================
-
-    document.querySelector(".file-explorer-button")
-        ?.addEventListener("click", () => openapp("file-explorer"));
-
-    document.querySelectorAll(".settings-button")
-        .forEach(button => {
-            button.addEventListener("click", () => openapp("settings"));
-        });
-
-    document.querySelector(".text-editor-desktop-icon")
-        ?.addEventListener("click", () => openapp("text-editor"));
-
-    // ==========================================
-    // 5. WINDOW SYSTEM
-    // ==========================================
-
-    function setupWindow(windowElement, titleSelector,
-        closeSelector, minimizeSelector, maximizeSelector) {
-
+    function setupWindow(
+        windowElement,
+        titleSelector,
+        closeSelector,
+        minimizeSelector,
+        maximizeSelector
+    ) {
         if (!windowElement) return;
 
-        const title = document.querySelector(titleSelector);
-        const close = document.querySelector(closeSelector);
-        const minimize = document.querySelector(minimizeSelector);
-        const maximize = document.querySelector(maximizeSelector);
+        const title = windowElement.querySelector(titleSelector);
+        const close = windowElement.querySelector(closeSelector);
+        const minimize = windowElement.querySelector(minimizeSelector);
+        const maximize = windowElement.querySelector(maximizeSelector);
+
+        if (getComputedStyle(windowElement).position === "static") {
+            windowElement.style.position = "absolute";
+        }
 
         close?.addEventListener("click", () => {
             windowElement.style.display = "none";
@@ -102,9 +123,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         let previousSize = null;
 
         maximize?.addEventListener("click", () => {
-
             if (!maximized) {
-
                 const rect = windowElement.getBoundingClientRect();
 
                 previousSize = {
@@ -112,7 +131,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                     left: rect.left,
                     width: rect.width,
                     height: rect.height,
-                    position: getComputedStyle(windowElement).position
+                    position: getComputedStyle(windowElement).position,
+                    borderRadius: windowElement.style.borderRadius
                 };
 
                 windowElement.style.position = "fixed";
@@ -123,11 +143,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 windowElement.style.borderRadius = "0";
 
                 maximize.textContent = "Restore";
-
                 maximized = true;
-
             } else {
-
                 if (!previousSize) return;
 
                 windowElement.style.position = previousSize.position;
@@ -135,13 +152,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 windowElement.style.left = previousSize.left + "px";
                 windowElement.style.width = previousSize.width + "px";
                 windowElement.style.height = previousSize.height + "px";
-                windowElement.style.borderRadius = "10px";
+                windowElement.style.borderRadius =
+                    previousSize.borderRadius;
 
                 maximize.textContent = "Maximize";
-
                 maximized = false;
             }
-
         });
 
         // DRAGGING
@@ -150,83 +166,59 @@ document.addEventListener("DOMContentLoaded", async () => {
         let offsetX = 0;
         let offsetY = 0;
 
-        title?.addEventListener("pointerdown", e => {
+        title?.addEventListener("pointerdown", event => {
+            if (maximized || event.button !== 0) return;
 
-            if (e.target.closest("button")) return;
-            if (maximized) return;
+            if (event.target.closest(
+                "button, input, select, textarea"
+            )) return;
 
             dragging = true;
 
             const rect = windowElement.getBoundingClientRect();
 
-            offsetX = e.clientX - rect.left;
-            offsetY = e.clientY - rect.top;
+            offsetX = event.clientX - rect.left;
+            offsetY = event.clientY - rect.top;
 
-            title.setPointerCapture(e.pointerId);
-
+            title.setPointerCapture(event.pointerId);
+            event.preventDefault();
         });
 
-        title?.addEventListener("pointermove", e => {
+        title?.addEventListener("pointermove", event => {
+            if (!dragging || maximized) return;
 
-            if (!dragging) return;
-
-            let x = e.clientX - offsetX;
-            let y = e.clientY - offsetY;
+            let x = event.clientX - offsetX;
+            let y = event.clientY - offsetY;
 
             x = Math.max(
                 0,
-                Math.min(x, innerWidth - windowElement.offsetWidth)
+                Math.min(
+                    x,
+                    window.innerWidth - windowElement.offsetWidth
+                )
             );
 
             y = Math.max(
                 44,
-                Math.min(y, innerHeight - 80)
+                Math.min(
+                    y,
+                    window.innerHeight - 50
+                )
             );
 
             windowElement.style.left = x + "px";
             windowElement.style.top = y + "px";
-
         });
 
-        title?.addEventListener("pointerup", () => {
+        function stopDragging() {
             dragging = false;
-        });
+        }
 
-        title?.addEventListener("pointercancel", () => {
-            dragging = false;
-        });
-
+        title?.addEventListener("pointerup", stopDragging);
+        title?.addEventListener("pointercancel", stopDragging);
+        title?.addEventListener("lostpointercapture", stopDragging);
     }
-
     // ==========================================
-    // 6. INITIALIZE WINDOWS
-    // ==========================================
-
-    setupWindow(
-        explorer,
-        ".file-explorer-title",
-        ".close-file-explorer-button",
-        ".minimize-file-explorer-button",
-        ".maximize-file-explorer-button"
-    );
-
-    setupWindow(
-        settings,
-        ".settings-title",
-        ".close-settings-button",
-        ".minimize-settings-button",
-        ".maximize-settings-button"
-    );
-
-    setupWindow(
-        editor,
-        ".text-editor-title",
-        ".close-text-editor-button",
-        ".minimize-text-editor-button",
-        ".maximize-text-editor-button"
-    );
-    
-// ==========================================
 // 7. FILE STORAGE
 // ==========================================
 
@@ -242,7 +234,6 @@ const folders = [
 ];
 
 function getFiles() {
-
     try {
         const files = JSON.parse(
             localStorage.getItem(STORAGE_KEY)
@@ -255,13 +246,10 @@ function getFiles() {
         });
 
         return files;
-
     } catch (error) {
-
         console.error("Storage error:", error);
 
         const files = {};
-
         folders.forEach(folder => {
             files[folder] = [];
         });
@@ -271,7 +259,10 @@ function getFiles() {
 }
 
 function saveFiles(files) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+    localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(files)
+    );
 }
 
 saveFiles(getFiles());
@@ -281,7 +272,6 @@ saveFiles(getFiles());
 // ==========================================
 
 window.BOSStorage = {
-
     getFiles,
 
     getFolder(folder) {
@@ -289,7 +279,6 @@ window.BOSStorage = {
     },
 
     addFile(folder, name, content = "") {
-
         if (!folders.includes(folder)) {
             throw new Error("Invalid folder.");
         }
@@ -305,14 +294,12 @@ window.BOSStorage = {
         };
 
         files[folder].push(file);
-
         saveFiles(files);
 
         return file;
     },
 
     deleteFile(folder, id) {
-
         const files = getFiles();
 
         if (!files[folder]) return;
@@ -325,7 +312,6 @@ window.BOSStorage = {
     },
 
     updateFile(folder, id, content) {
-
         const files = getFiles();
 
         const file = files[folder]?.find(
@@ -341,7 +327,6 @@ window.BOSStorage = {
 
         return true;
     }
-
 };
 
 // ==========================================
@@ -352,7 +337,6 @@ let currentFolder = "Documents";
 let currentFile = null;
 
 function renderFiles(folder) {
-
     const container = document.querySelector(
         "." + folder.toLowerCase() + "-section"
     );
@@ -372,17 +356,13 @@ function renderFiles(folder) {
     const files = BOSStorage.getFolder(folder);
 
     if (files.length === 0) {
-
         const empty = document.createElement("p");
         empty.textContent = "This folder is empty.";
-
         list.appendChild(empty);
-
         return;
     }
 
     files.forEach(file => {
-
         const item = document.createElement("div");
         item.className = "bos-file-item";
 
@@ -397,13 +377,14 @@ function renderFiles(folder) {
         deleteButton.textContent = "Delete";
 
         deleteButton.addEventListener("click", () => {
-
             if (!confirm("Delete " + file.name + "?")) return;
 
             BOSStorage.deleteFile(folder, file.id);
 
-            if (currentFile?.id === file.id &&
-                currentFile?.folder === folder) {
+            if (
+                currentFile?.id === file.id &&
+                currentFile?.folder === folder
+            ) {
                 currentFile = null;
             }
 
@@ -412,9 +393,7 @@ function renderFiles(folder) {
 
         item.append(openButton, deleteButton);
         list.appendChild(item);
-
     });
-
 }
 
 // ==========================================
@@ -422,19 +401,18 @@ function renderFiles(folder) {
 // ==========================================
 
 window.openSection = function (sectionName) {
-
     if (!folders.includes(sectionName)) return;
 
     currentFolder = sectionName;
 
     folders.forEach(folder => {
-
         const section = document.querySelector(
             "." + folder.toLowerCase() + "-section"
         );
 
-        if (section) section.style.display = "none";
-
+        if (section) {
+            section.style.display = "none";
+        }
     });
 
     const selected = document.querySelector(
@@ -442,12 +420,9 @@ window.openSection = function (sectionName) {
     );
 
     if (selected) {
-
         selected.style.display = "block";
-
         renderFiles(sectionName);
     }
-
 };
 
 // ==========================================
@@ -456,7 +431,6 @@ window.openSection = function (sectionName) {
 
 document.querySelector(".new-file-button")
     ?.addEventListener("click", () => {
-
         const name = prompt("Enter file name:");
 
         if (!name?.trim()) return;
@@ -470,7 +444,6 @@ document.querySelector(".new-file-button")
         renderFiles(currentFolder);
 
         openFileInEditor(currentFolder, file.id);
-
     });
 
 // ==========================================
@@ -478,7 +451,6 @@ document.querySelector(".new-file-button")
 // ==========================================
 
 function openFileInEditor(folder, id) {
-
     const file = BOSStorage.getFolder(folder).find(
         file => file.id === id
     );
@@ -490,25 +462,23 @@ function openFileInEditor(folder, id) {
         id
     };
 
-    const editorArea = document.querySelector(
+    const area = document.querySelector(
         "#text-editor-app textarea"
     );
 
-    if (editorArea) {
-        editorArea.value = file.content;
+    if (area) {
+        area.value = file.content;
     }
 
     openapp("text-editor");
-
 }
 
 // ==========================================
-// 13. OPEN IN EDITOR BUTTON
+// 13. OPEN EDITOR BUTTON
 // ==========================================
 
 document.querySelector(".open-editor-button")
     ?.addEventListener("click", () => {
-
         if (!currentFile) {
             alert("Select a file first.");
             return;
@@ -518,7 +488,6 @@ document.querySelector(".open-editor-button")
             currentFile.folder,
             currentFile.id
         );
-
     });
 
 // ==========================================
@@ -526,29 +495,28 @@ document.querySelector(".open-editor-button")
 // ==========================================
 
 function saveEditorFile() {
-
-    const editorArea = document.querySelector(
+    const area = document.querySelector(
         "#text-editor-app textarea"
     );
 
-    if (!currentFile || !editorArea) {
+    if (!currentFile || !area) {
         alert("No file is currently open.");
-        return;
+        return false;
     }
 
     const saved = BOSStorage.updateFile(
         currentFile.folder,
         currentFile.id,
-        editorArea.value
+        area.value
     );
 
     if (saved) {
         renderFiles(currentFile.folder);
-        console.log("File saved.");
-    } else {
-        alert("Unable to save file.");
+        return true;
     }
 
+    alert("Unable to save file.");
+    return false;
 }
 
 // ==========================================
@@ -557,13 +525,14 @@ function saveEditorFile() {
 
 document.querySelector(".delete-file-button")
     ?.addEventListener("click", () => {
-
         if (!currentFile) {
             alert("No file selected.");
             return;
         }
 
-        if (!confirm("Delete the currently selected file?")) return;
+        if (!confirm("Delete the currently selected file?")) {
+            return;
+        }
 
         BOSStorage.deleteFile(
             currentFile.folder,
@@ -572,14 +541,13 @@ document.querySelector(".delete-file-button")
 
         currentFile = null;
 
-        const editorArea = document.querySelector(
+        const area = document.querySelector(
             "#text-editor-app textarea"
         );
 
-        if (editorArea) editorArea.value = "";
+        if (area) area.value = "";
 
         renderFiles(currentFolder);
-
     });
 
 // ==========================================
@@ -596,85 +564,53 @@ document.querySelector(".delete-folder-button")
         alert("Built-in folders cannot be deleted.");
     });
 
-
 // ==========================================
-// 17. TEXT EDITOR + SAVE BUTTON
+// 17. TEXT EDITOR SAVE BUTTON
 // ==========================================
 
-// Reuse editorArea and currentFile from earlier sections
-
-const editorTitle = document.querySelector(".text-editor-title");
+const editorTitle = document.querySelector(
+    ".text-editor-title"
+);
 
 const saveButton = document.createElement("button");
 
 saveButton.className = "save-text-editor-button";
 saveButton.textContent = "Save";
 
-// Add Save button to Text Editor title bar
 editorTitle?.appendChild(saveButton);
 
-// ==========================================
-// SAVE FILE FUNCTION
-// ==========================================
-
-function saveEditorFile() {
-
-    if (!currentFile || !editorArea) {
-        alert("No file is currently open.");
-        return;
-    }
-
-    const saved = BOSStorage.updateFile(
-        currentFile.folder,
-        currentFile.id,
-        editorArea.value
-    );
-
-    if (saved) {
-
-        renderFiles(currentFile.folder);
-
+saveButton.addEventListener("click", () => {
+    if (saveEditorFile()) {
         saveButton.textContent = "Saved!";
 
         setTimeout(() => {
             saveButton.textContent = "Save";
         }, 1500);
-
-        console.log("File saved successfully.");
-
-    } else {
-
-        alert("Could not save file.");
-
     }
-}
-
-// ==========================================
-// SAVE BUTTON CLICK
-// ==========================================
-
-saveButton.addEventListener("click", () => {
-    saveEditorFile();
 });
 
 // ==========================================
 // CTRL + S KEYBOARD SHORTCUT
 // ==========================================
 
-editorArea?.addEventListener("keydown", e => {
+editorArea?.addEventListener("keydown", event => {
+    if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === "s"
+    ) {
+        event.preventDefault();
 
-    if ((e.ctrlKey || e.metaKey) &&
-        e.key.toLowerCase() === "s") {
+        if (saveEditorFile()) {
+            saveButton.textContent = "Saved!";
 
-        e.preventDefault();
-
-        saveEditorFile();
+            setTimeout(() => {
+                saveButton.textContent = "Save";
+            }, 1500);
+        }
     }
-
 });
-
 // ==========================================
-// BMAIL
+// 18. BMAIL WINDOW
 // ==========================================
 
 setupWindow(
@@ -688,238 +624,416 @@ setupWindow(
 document.querySelector(".bmail-desktop-icon")
     ?.addEventListener("click", () => openapp("bmail"));
 
-const mailList = bmail.querySelector(".bmail-list");
-const mailReader = bmail.querySelector(".bmail-reader");
-const mailForm = bmail.querySelector(".bmail-form");
-const mailStatus = bmail.querySelector(".bmail-status");
+// ==========================================
+// 19. BMAIL ELEMENTS
+// ==========================================
+
+const mailList = bmail?.querySelector(".bmail-list");
+const mailReader = bmail?.querySelector(".bmail-reader");
+const mailForm = bmail?.querySelector(".bmail-form");
+const mailStatus = bmail?.querySelector(".bmail-status");
 
 let mailFolder = "inbox";
 let openMessage = null;
-// Raised on every view change, so a slow reply can't overwrite a newer view.
 let mailView = 0;
+
+// ==========================================
+// 20. BMAIL PANEL MANAGEMENT
+// ==========================================
 
 function showMailPanel(panel) {
     [mailList, mailReader, mailForm].forEach(element => {
-        element.hidden = element !== panel;
+        if (element) {
+            element.hidden = element !== panel;
+        }
     });
-    mailStatus.textContent = "";
+
+    if (mailStatus) {
+        mailStatus.textContent = "";
+    }
 }
 
-// Render and Live Server (port 5500) have no API, so they call the Node server on Railway.
-const API_URL = location.hostname === "bos2.onrender.com" || location.port === "5500"
-    ? "https://bos-test-production.up.railway.app"
-    : "";
+// ==========================================
+// 21. API CONFIGURATION
+// ==========================================
 
-// The signed-in user's API path segment and request headers.
+const API_URL =
+    location.hostname === "bos2.onrender.com" ||
+    location.port === "5500"
+        ? "https://bos-test-production.up.railway.app"
+        : "";
+
+// ==========================================
+// 22. SIGNED-IN USER
+// ==========================================
+
 async function signedIn() {
+    if (!auth) {
+        throw new Error("Neon Auth is unavailable.");
+    }
 
-    const session = await auth?.getSession();
+    const session = await auth.getSession();
+
     const token = session?.data?.session?.token;
     const email = session?.data?.user?.email;
 
-    if (!token || !email) throw new Error("Sign in first.");
+    if (!token || !email) {
+        throw new Error("Sign in first.");
+    }
 
     return {
         user: encodeURIComponent(email),
-        headers: { Authorization: "Bearer " + token }
+        headers: {
+            Authorization: "Bearer " + token
+        }
     };
 }
 
-// Calls an API route as the signed-in user. Returns the response JSON.
+// ==========================================
+// 23. API REQUEST HANDLER
+// ==========================================
+
 async function apiRequest(route, path = "", options = {}) {
-
     const { user, headers } = await signedIn();
-    if (options.body) headers["Content-Type"] = "application/json";
 
-    const send = () => fetch(`${API_URL}/api/${route}/${user}${path}`, { ...options, headers });
+    const requestHeaders = { ...headers };
 
-    let response = await send();
-    let data = response.status === 204 ? null : await response.json();
-
-    // First use: give this account its bmail address, then try again.
-    if (data?.error === "User is not registered") {
-        await fetch(`${API_URL}/api/user-data/${user}`, {
-            method: "POST",
-            headers: { ...headers, "Content-Type": "application/json" },
-            body: JSON.stringify({ userId: crypto.randomUUID() })
-        });
-        response = await send();
-        data = response.status === 204 ? null : await response.json();
+    if (options.body) {
+        requestHeaders["Content-Type"] = "application/json";
     }
 
-    if (!response.ok) throw new Error(data?.error || "Request failed.");
+    const send = () => fetch(
+        `${API_URL}/api/${route}/${user}${path}`,
+        {
+            ...options,
+            headers: requestHeaders
+        }
+    );
+
+    let response = await send();
+
+    let data = response.status === 204
+        ? null
+        : await response.json();
+
+    // Register account if necessary.
+    if (data?.error === "User is not registered") {
+        const registration = await fetch(
+            `${API_URL}/api/user-data/${user}`,
+            {
+                method: "POST",
+                headers: {
+                    ...requestHeaders,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    userId: crypto.randomUUID()
+                })
+            }
+        );
+
+        if (!registration.ok) {
+            throw new Error("Could not register Bmail account.");
+        }
+
+        response = await send();
+
+        data = response.status === 204
+            ? null
+            : await response.json();
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data?.error || "Request failed."
+        );
+    }
 
     return data;
 }
 
-const mailRequest = (path, options) => apiRequest("bmail", path, options);
+const mailRequest = (path, options) =>
+    apiRequest("bmail", path, options);
+
+// ==========================================
+// 24. SHOW MAIL FOLDER
+// ==========================================
 
 async function showFolder(folder) {
-
     const view = ++mailView;
+
     mailFolder = folder;
+
     showMailPanel(mailList);
+
     mailList.replaceChildren();
     mailStatus.textContent = "Loading...";
 
     bmail.querySelector(".bmail-inbox-button")
-        .classList.toggle("active", folder === "inbox");
+        ?.classList.toggle("active", folder === "inbox");
+
     bmail.querySelector(".bmail-sent-button")
-        .classList.toggle("active", folder === "sent");
+        ?.classList.toggle("active", folder === "sent");
 
     try {
+        const { address, messages } =
+            await mailRequest("/" + folder);
 
-        const { address, messages } = await mailRequest("/" + folder);
         if (view !== mailView) return;
 
-        bmail.querySelector(".bmail-address").textContent = address;
-        mailStatus.textContent = messages.length ? "" : "No mail here yet.";
+        bmail.querySelector(".bmail-address").textContent =
+            address;
+
+        mailStatus.textContent = messages.length
+            ? ""
+            : "No mail here yet.";
 
         messages.forEach(message => {
-
             const row = document.createElement("button");
+
             row.className = "bmail-row";
-            row.classList.toggle("unread", folder === "inbox" && !message.read);
+
+            row.classList.toggle(
+                "unread",
+                folder === "inbox" && !message.read
+            );
 
             const who = document.createElement("span");
+
             who.textContent = folder === "inbox"
                 ? message.from
                 : "To: " + message.to;
 
             const subject = document.createElement("span");
-            subject.textContent = message.subject || "(no subject)";
+
+            subject.textContent =
+                message.subject || "(no subject)";
 
             const date = document.createElement("span");
-            date.textContent = new Date(message.createdAt).toLocaleDateString();
+
+            date.textContent = new Date(
+                message.createdAt
+            ).toLocaleDateString();
 
             row.append(who, subject, date);
-            row.addEventListener("click", () => readMessage(message));
-            mailList.appendChild(row);
 
+            row.addEventListener("click", () => {
+                readMessage(message);
+            });
+
+            mailList.appendChild(row);
         });
 
     } catch (error) {
-        if (view === mailView) mailStatus.textContent = error.message;
+        if (view === mailView) {
+            mailStatus.textContent = error.message;
+        }
     }
-
 }
 
-function readMessage(message) {
+// ==========================================
+// 25. READ MESSAGE
+// ==========================================
 
+function readMessage(message) {
     mailView++;
+
     openMessage = message;
+
     showMailPanel(mailReader);
 
     mailReader.querySelector(".bmail-subject").textContent =
         message.subject || "(no subject)";
+
     mailReader.querySelector(".bmail-meta").textContent =
         `From ${message.from} to ${message.to}, ` +
         new Date(message.createdAt).toLocaleString();
-    mailReader.querySelector(".bmail-text").textContent = message.body;
+
+    mailReader.querySelector(".bmail-text").textContent =
+        message.body;
 
     if (mailFolder === "inbox" && !message.read) {
-        mailRequest(`/inbox/${message.id}/read`, { method: "POST" })
-            .catch(error => console.error("Bmail:", error));
+        mailRequest(
+            `/inbox/${message.id}/read`,
+            { method: "POST" }
+        ).catch(error => {
+            console.error("Bmail:", error);
+        });
     }
-
 }
+
+// ==========================================
+// 26. COMPOSE MESSAGE
+// ==========================================
 
 function composeMail(to = "", subject = "") {
     mailView++;
+
     mailForm.reset();
+
     mailForm.elements.to.value = to;
-    mailForm.elements.subject.value = subject.slice(0, 200);
+
+    mailForm.elements.subject.value =
+        subject.slice(0, 200);
+
     showMailPanel(mailForm);
+
     mailForm.elements[to ? "body" : "to"].focus();
 }
 
+// ==========================================
+// 27. BMAIL BUTTONS
+// ==========================================
+
 bmail.querySelector(".bmail-compose-button")
-    .addEventListener("click", () => composeMail());
+    ?.addEventListener("click", () => {
+        composeMail();
+    });
 
 bmail.querySelector(".bmail-inbox-button")
-    .addEventListener("click", () => showFolder("inbox"));
+    ?.addEventListener("click", () => {
+        showFolder("inbox");
+    });
 
 bmail.querySelector(".bmail-sent-button")
-    .addEventListener("click", () => showFolder("sent"));
+    ?.addEventListener("click", () => {
+        showFolder("sent");
+    });
 
 bmail.querySelector(".bmail-refresh-button")
-    .addEventListener("click", () => showFolder(mailFolder));
+    ?.addEventListener("click", () => {
+        showFolder(mailFolder);
+    });
+
+// ==========================================
+// 28. REPLY
+// ==========================================
 
 bmail.querySelector(".bmail-reply-button")
-    .addEventListener("click", () => {
-        const subject = openMessage.subject;
+    ?.addEventListener("click", () => {
+        if (!openMessage) return;
+
+        const subject = openMessage.subject || "";
+
         composeMail(
-            mailFolder === "inbox" ? openMessage.from : openMessage.to,
-            subject.startsWith("Re: ") ? subject : "Re: " + subject
+            mailFolder === "inbox"
+                ? openMessage.from
+                : openMessage.to,
+
+            subject.startsWith("Re: ")
+                ? subject
+                : "Re: " + subject
         );
     });
 
+// ==========================================
+// 29. DELETE EMAIL
+// ==========================================
+
 bmail.querySelector(".bmail-delete-button")
-    .addEventListener("click", async () => {
+    ?.addEventListener("click", async () => {
+        if (!openMessage) return;
 
         if (!confirm("Delete this message?")) return;
 
         try {
-            await mailRequest(`/${mailFolder}/${openMessage.id}`, {
-                method: "DELETE"
-            });
+            await mailRequest(
+                `/${mailFolder}/${openMessage.id}`,
+                { method: "DELETE" }
+            );
+
+            openMessage = null;
+
             showFolder(mailFolder);
+
         } catch (error) {
             mailStatus.textContent = error.message;
         }
-
     });
 
-mailForm.addEventListener("submit", async e => {
+// ==========================================
+// 30. SEND EMAIL
+// ==========================================
 
-    e.preventDefault();
+mailForm?.addEventListener("submit", async event => {
+    event.preventDefault();
 
     const view = mailView;
+
     const button = mailForm.querySelector("button");
+
     button.disabled = true;
+
     mailStatus.textContent = "Sending...";
 
     try {
-
         await mailRequest("", {
             method: "POST",
-            body: JSON.stringify(Object.fromEntries(new FormData(mailForm)))
+
+            body: JSON.stringify(
+                Object.fromEntries(
+                    new FormData(mailForm)
+                )
+            )
         });
 
-        if (view === mailView) await showFolder("sent");
+        if (view === mailView) {
+            await showFolder("sent");
+        }
 
     } catch (error) {
         mailStatus.textContent = error.message;
+
     } finally {
         button.disabled = false;
     }
-
 });
 
 // ==========================================
-// 18. SETTINGS NAVIGATION
+// 31. SETTINGS ACCOUNT ELEMENTS
 // ==========================================
 
 const accountForm = document.querySelector(".account-form");
-const accountAddress = document.querySelector(".account-address");
-const accountStatus = document.querySelector(".account-status");
 
-const accountRole = document.querySelector(".account-role");
-const rolesPanel = document.querySelector(".roles-panel");
+const accountAddress = document.querySelector(
+    ".account-address"
+);
+
+const accountStatus = document.querySelector(
+    ".account-status"
+);
+
+const accountRole = document.querySelector(
+    ".account-role"
+);
+
+const rolesPanel = document.querySelector(
+    ".roles-panel"
+);
+
+// ==========================================
+// 32. ROLE BADGES
+// ==========================================
 
 function roleBadge(element, role) {
+    if (!element) return;
+
     element.textContent = role;
     element.dataset.role = role;
 }
 
-// Lists everyone, with a role picker where the signed-in owner or admin may use it.
+// ==========================================
+// 33. SHOW MEMBERS
+// ==========================================
+
 function showMembers(members, myRole) {
-
     const rows = members.map(({ bmail: address, role }) => {
-
         const row = document.createElement("li");
+
         const name = document.createElement("span");
+
         name.textContent = address;
+
         row.append(name);
 
         const choices = myRole === "owner"
@@ -928,88 +1042,149 @@ function showMembers(members, myRole) {
 
         if (!choices.includes(role)) {
             const badge = document.createElement("span");
+
             badge.className = "role-badge";
+
             roleBadge(badge, role);
+
             row.append(badge);
+
             return row;
         }
 
         const select = document.createElement("select");
-        select.setAttribute("aria-label", "Role for " + address);
-        choices.forEach(choice => select.add(new Option(choice, choice)));
+
+        select.setAttribute(
+            "aria-label",
+            "Role for " + address
+        );
+
+        choices.forEach(choice => {
+            select.add(new Option(choice, choice));
+        });
+
         select.value = role;
 
         select.addEventListener("change", async () => {
+            const previousRole = role;
+
             select.disabled = true;
+
             try {
-                const updated = await apiRequest("roles", "", {
-                    method: "PATCH",
-                    body: JSON.stringify({ bmail: address, role: select.value })
-                });
+                const updated = await apiRequest(
+                    "roles",
+                    "",
+                    {
+                        method: "PATCH",
+
+                        body: JSON.stringify({
+                            bmail: address,
+                            role: select.value
+                        })
+                    }
+                );
+
                 showMembers(updated, myRole);
+
                 accountStatus.textContent = "Role saved.";
+
             } catch (error) {
-                select.value = role;
+                select.value = previousRole;
                 select.disabled = false;
+
                 accountStatus.textContent = error.message;
             }
         });
 
         row.append(select);
+
         return row;
     });
 
-    rolesPanel.querySelector(".roles-list").replaceChildren(...rows);
+    rolesPanel.querySelector(".roles-list")
+        .replaceChildren(...rows);
+
     rolesPanel.hidden = false;
 }
 
-async function showAccount() {
+// ==========================================
+// 34. LOAD ACCOUNT
+// ==========================================
 
+async function showAccount() {
     accountStatus.textContent = "";
 
     rolesPanel.hidden = true;
 
     try {
         const account = await apiRequest("user-data");
+
         accountAddress.textContent = account.bmail;
+
         roleBadge(accountRole, account.role);
 
-        if (account.role === "owner" || account.role === "admin") {
-            showMembers(await apiRequest("roles"), account.role);
+        if (
+            account.role === "owner" ||
+            account.role === "admin"
+        ) {
+            showMembers(
+                await apiRequest("roles"),
+                account.role
+            );
         }
+
     } catch (error) {
         accountStatus.textContent = error.message;
     }
 }
 
-accountForm.addEventListener("submit", async event => {
+// ==========================================
+// 35. UPDATE ACCOUNT
+// ==========================================
 
+accountForm?.addEventListener("submit", async event => {
     event.preventDefault();
 
     const button = accountForm.querySelector("button");
+
     button.disabled = true;
+
     accountStatus.textContent = "Saving...";
 
     try {
+        const account = await apiRequest(
+            "user-data",
+            "",
+            {
+                method: "PATCH",
 
-        const account = await apiRequest("user-data", "", {
-            method: "PATCH",
-            body: JSON.stringify({ name: accountForm.elements.name.value })
-        });
+                body: JSON.stringify({
+                    name: accountForm.elements.name.value
+                })
+            }
+        );
 
         accountAddress.textContent = account.bmail;
-        bmail.querySelector(".bmail-address").textContent = account.bmail;
+
+        bmail.querySelector(".bmail-address").textContent =
+            account.bmail;
+
         accountForm.reset();
+
         await showAccount();
+
         accountStatus.textContent = "Address changed.";
 
     } catch (error) {
         accountStatus.textContent = error.message;
+
     } finally {
         button.disabled = false;
     }
-
 });
+// ==========================================
+// 36. SETTINGS NAVIGATION
+// ==========================================
 
 window.openSection2 = function (sectionName) {
 
@@ -1024,7 +1199,9 @@ window.openSection2 = function (sectionName) {
 
     if (!sections.includes(sectionName)) return;
 
-    if (sectionName === "Account") showAccount();
+    if (sectionName === "Account") {
+        showAccount();
+    }
 
     sections.forEach(name => {
 
@@ -1032,7 +1209,9 @@ window.openSection2 = function (sectionName) {
             "." + name.toLowerCase() + "-section"
         );
 
-        if (section) section.style.display = "none";
+        if (section) {
+            section.style.display = "none";
+        }
 
     });
 
@@ -1047,7 +1226,7 @@ window.openSection2 = function (sectionName) {
 };
 
 // ==========================================
-// 19. START MENU
+// 37. START MENU
 // ==========================================
 
 document.querySelector(".menu-button")
@@ -1067,7 +1246,8 @@ document.querySelector(".menu-button")
             ["File Explorer", "file-explorer"],
             ["Settings", "settings"],
             ["Text Editor", "text-editor"],
-            ["Bmail", "bmail"]
+            ["Bmail", "bmail"],
+            ["BMessage", "bmessage"]
         ];
 
         apps.forEach(([name, app]) => {
@@ -1093,7 +1273,7 @@ document.querySelector(".menu-button")
     });
 
 // ==========================================
-// 20. WIFI
+// 38. WIFI
 // ==========================================
 
 const wifiButton = document.querySelector(".wifi-button");
@@ -1127,78 +1307,164 @@ wifiButton?.addEventListener("click", () => {
 });
 
 // ==========================================
-// PREFERENCES
+// 39. PREFERENCES
 // ==========================================
 
 const PREFERENCES_KEY = "bos_settings";
 
 const defaultPreferences = {
+
     clock24: false,
+
     seconds: true,
+
     showDate: true,
+
     wallpaper: "nebula",
+
     largeText: false,
+
     confirmLogout: true
+
 };
 
-let preferences = { ...defaultPreferences };
+let preferences = {
+    ...defaultPreferences
+};
 
 try {
-    Object.assign(preferences, JSON.parse(localStorage.getItem(PREFERENCES_KEY)));
+
+    const savedPreferences = JSON.parse(
+        localStorage.getItem(PREFERENCES_KEY)
+    );
+
+    if (
+        savedPreferences &&
+        typeof savedPreferences === "object"
+    ) {
+        Object.assign(
+            preferences,
+            savedPreferences
+        );
+    }
+
 } catch (error) {
+
     console.error("Settings error:", error);
+
 }
 
-const preferenceInputs = document.querySelectorAll("[data-setting]");
+const preferenceInputs = document.querySelectorAll(
+    "[data-setting]"
+);
 
-// Shows the saved choices in Settings and applies them to the desktop.
+// ==========================================
+// 40. APPLY PREFERENCES
+// ==========================================
+
 function applyPreferences() {
 
     preferenceInputs.forEach(input => {
-        const value = preferences[input.dataset.setting];
-        if (input.type === "checkbox") input.checked = value;
-        else input.value = value;
+
+        const value = preferences[
+            input.dataset.setting
+        ];
+
+        if (input.type === "checkbox") {
+
+            input.checked = Boolean(value);
+
+        } else if (value !== undefined) {
+
+            input.value = value;
+
+        }
+
     });
 
-    document.body.dataset.wallpaper = preferences.wallpaper;
-    document.documentElement.classList.toggle("large-text", preferences.largeText);
+    document.body.dataset.wallpaper =
+        preferences.wallpaper;
+
+    document.documentElement.classList.toggle(
+        "large-text",
+        preferences.largeText
+    );
 
 }
 
+// ==========================================
+// 41. PREFERENCE INPUT EVENTS
+// ==========================================
+
 preferenceInputs.forEach(input => {
+
     input.addEventListener("change", () => {
+
         preferences[input.dataset.setting] =
-            input.type === "checkbox" ? input.checked : input.value;
-        localStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences));
+            input.type === "checkbox"
+                ? input.checked
+                : input.value;
+
+        localStorage.setItem(
+            PREFERENCES_KEY,
+            JSON.stringify(preferences)
+        );
+
         applyPreferences();
+
         updateClock();
+
     });
+
 });
 
+// ==========================================
+// 42. RESET SETTINGS
+// ==========================================
+
 document.querySelector(".reset-settings-button")
-    .addEventListener("click", () => {
-        preferences = { ...defaultPreferences };
+    ?.addEventListener("click", () => {
+
+        preferences = {
+            ...defaultPreferences
+        };
+
         localStorage.removeItem(PREFERENCES_KEY);
+
         applyPreferences();
+
         updateClock();
+
     });
 
+// ==========================================
+// 43. CLEAR FILES
+// ==========================================
+
 document.querySelector(".clear-files-button")
-    .addEventListener("click", () => {
-        if (!confirm("Delete every file saved in this browser? This can't be undone.")) return;
+    ?.addEventListener("click", () => {
+
+        if (!confirm(
+            "Delete every file saved in this browser? This can't be undone."
+        )) {
+            return;
+        }
+
         localStorage.removeItem(STORAGE_KEY);
-        // Reload so File Explorer and the editor don't keep a deleted file open.
+
         location.reload();
+
     });
+
+// ==========================================
+// 44. INITIALIZE PREFERENCES
+// ==========================================
 
 applyPreferences();
 
 // ==========================================
-// 21. CLOCK
+// 45. DESKTOP CLOCK
 // ==========================================
-
-// Uses your original <p1> HTML element.
-// No HTML changes required.
 
 const clock = document.querySelector(".top-bar p1");
 
@@ -1206,17 +1472,39 @@ function updateClock() {
 
     if (!clock) return;
 
-    const time = {
+    const now = new Date();
+
+    const timeOptions = {
+
         hour: "numeric",
+
         minute: "2-digit",
-        second: preferences.seconds ? "2-digit" : undefined,
-        hourCycle: preferences.clock24 ? "h23" : "h12"
+
+        second: preferences.seconds
+            ? "2-digit"
+            : undefined,
+
+        hourCycle: preferences.clock24
+            ? "h23"
+            : "h12"
+
     };
 
+    const timeString = now.toLocaleTimeString(
+        [],
+        timeOptions
+    );
+
+    const dateString = now.toLocaleDateString(
+        [],
+        {
+            dateStyle: "short"
+        }
+    );
+
     clock.textContent = preferences.showDate
-        ? new Date().toLocaleString([], { dateStyle: "short" }) + ", "
-            + new Date().toLocaleTimeString([], time)
-        : new Date().toLocaleTimeString([], time);
+        ? dateString + ", " + timeString
+        : timeString;
 
 }
 
@@ -1225,18 +1513,25 @@ updateClock();
 setInterval(updateClock, 1000);
 
 // ==========================================
-// 22. LOGOUT
+// 46. LOGOUT
 // ==========================================
 
 document.querySelector(".logout-button")
     ?.addEventListener("click", async () => {
 
-        if (preferences.confirmLogout && !confirm("Are you sure you want to log out?")) return;
+        if (
+            preferences.confirmLogout &&
+            !confirm("Are you sure you want to log out?")
+        ) {
+            return;
+        }
 
         try {
 
             if (!auth) {
-                throw new Error("Neon Auth is unavailable.");
+                throw new Error(
+                    "Neon Auth is unavailable."
+                );
             }
 
             const { error } = await auth.signOut();
@@ -1263,61 +1558,25 @@ document.querySelector(".logout-button")
 
             console.error("Logout failed:", error);
 
-            alert("Logout failed: " + error.message);
+            alert(
+                "Logout failed: " + error.message
+            );
 
         }
 
     });
-
-    
-
-// ==========================================
-// 22. BMESSAGE - DISCORD STYLE FRONTEND
+    // ==========================================
+// 47. BMESSAGE - INITIALIZATION
 // ==========================================
 
-const bmessage = document.getElementById("bmessage-app");
+
 
 if (bmessage) {
 
-    // --------------------------------------
-    // WINDOW MANAGEMENT
-    // --------------------------------------
+    // ======================================
+    // WINDOW CONTROLS
+    // ======================================
 
-    
-function setupWindow(
-    windowElement,
-    titleSelector,
-    closeSelector,
-    minimizeSelector,
-    maximizeSelector
-) {
-    if (!windowElement) return;
-
-    const title = windowElement.querySelector(titleSelector);
-    const close = windowElement.querySelector(closeSelector);
-    const minimize = windowElement.querySelector(minimizeSelector);
-    const maximize = windowElement.querySelector(maximizeSelector);
-
-    // Ensure the window can be positioned.
-    if (getComputedStyle(windowElement).position === "static") {
-        windowElement.style.position = "absolute";
-    }
-
-    close?.addEventListener("click", () => {
-        windowElement.style.display = "none";
-    });
-
-    minimize?.addEventListener("click", () => {
-        windowElement.style.display = "none";
-    });
-
-    let maximized = false;
-    let previousSize = null;
-
-    maximize?.addEventListener("click", () => {
-        if (!maximized) {
-            
-    // Initialize BMessage window controls and dragging
     setupWindow(
         bmessage,
         ".bmessage-title",
@@ -1326,130 +1585,18 @@ function setupWindow(
         ".maximize-bmessage-button"
     );
 
-            const rect = windowElement.getBoundingClientRect();
-
-            previousSize = {
-                top: rect.top,
-                left: rect.left,
-                width: rect.width,
-                height: rect.height,
-                position: getComputedStyle(windowElement).position,
-                borderRadius: windowElement.style.borderRadius
-            };
-
-            windowElement.style.position = "fixed";
-            windowElement.style.top = "44px";
-            windowElement.style.left = "0";
-            windowElement.style.width = "100vw";
-            windowElement.style.height = "calc(100vh - 44px)";
-            windowElement.style.borderRadius = "0";
-
-            maximize.textContent = "Restore";
-            maximized = true;
-
-        } else {
-            if (!previousSize) return;
-
-            windowElement.style.position = previousSize.position;
-            windowElement.style.top = previousSize.top + "px";
-            windowElement.style.left = previousSize.left + "px";
-            windowElement.style.width = previousSize.width + "px";
-            windowElement.style.height = previousSize.height + "px";
-            windowElement.style.borderRadius =
-                previousSize.borderRadius;
-
-            maximize.textContent = "Maximize";
-            maximized = false;
-        }
-    });
-
-    // DRAGGING
-    let dragging = false;
-    let offsetX = 0;
-    let offsetY = 0;
-
-    title?.addEventListener("pointerdown", event => {
-        if (maximized || event.button !== 0) return;
-        if (event.target.closest("button, input, select")) return;
-
-        dragging = true;
-
-        const rect = windowElement.getBoundingClientRect();
-
-        offsetX = event.clientX - rect.left;
-        offsetY = event.clientY - rect.top;
-
-        title.setPointerCapture(event.pointerId);
-        event.preventDefault();
-    });
-
-    title?.addEventListener("pointermove", event => {
-        if (!dragging || maximized) return;
-
-        let x = event.clientX - offsetX;
-        let y = event.clientY - offsetY;
-
-        x = Math.max(
-            0,
-            Math.min(x, window.innerWidth - windowElement.offsetWidth)
-        );
-
-        y = Math.max(
-            44,
-            Math.min(y, window.innerHeight - 50)
-        );
-
-        windowElement.style.left = x + "px";
-        windowElement.style.top = y + "px";
-    });
-
-    function stopDragging() {
-        dragging = false;
-    }
-
-    title?.addEventListener("pointerup", stopDragging);
-    title?.addEventListener("pointercancel", stopDragging);
-}
-
-
-    window.openapp = function (appName) {
-
-        desktopApps.forEach(app => {
-            app.style.display = "none";
-        });
-
-        if (appName === "file-explorer" && explorer) {
-            explorer.style.display = "block";
-        }
-
-        if (appName === "settings" && settings) {
-            settings.style.display = "flex";
-        }
-
-        if (appName === "text-editor" && editor) {
-            editor.style.display = "block";
-            editorArea?.focus();
-        }
-
-        if (appName === "bmail" && bmail) {
-            bmail.style.display = "flex";
-            showFolder("inbox");
-        }
-
-        if (appName === "bmessage") {
-            bmessage.style.display = "flex";
-            loadBMessageConversations();
-            connectBMessageSocket();
-        }
-
-    };
+    // ======================================
+    // DESKTOP ICON
+    // ======================================
 
     document.querySelector(".bmessage-desktop-icon")
-        ?.addEventListener("click", () => openapp("bmessage"));
+        ?.addEventListener("click", () => {
+            openapp("bmessage");
+        });
 
-    // --------------------------------------
+    // ======================================
     // ELEMENTS
-    // --------------------------------------
+    // ======================================
 
     const bmSidebar = bmessage.querySelector(
         ".bmessage-conversations"
@@ -1493,6 +1640,10 @@ function setupWindow(
         ".bmessage-typing"
     );
 
+    // ======================================
+    // ELEMENT VALIDATION
+    // ======================================
+
     if (
         !bmSidebar ||
         !bmMessages ||
@@ -1503,22 +1654,25 @@ function setupWindow(
         !bmSearchResults ||
         !bmTextarea
     ) {
+
         console.error(
             "BMessage: Required HTML elements are missing."
         );
 
     } else {
 
-        // --------------------------------------
-        // VISUAL POLISH
-        // --------------------------------------
+        // ==================================
+        // 48. VISUAL STYLING
+        // ==================================
 
         if (!document.getElementById("bmessage-js-style")) {
 
             const style = document.createElement("style");
+
             style.id = "bmessage-js-style";
 
             style.textContent = `
+
                 #bmessage-app {
                     overflow: hidden;
                     min-width: 520px;
@@ -1638,89 +1792,163 @@ function setupWindow(
                     opacity: .5;
                     cursor: not-allowed;
                 }
+
             `;
 
             document.head.appendChild(style);
+
         }
 
-        // --------------------------------------
-        // STATE
-        // --------------------------------------
+        // ==================================
+        // 49. BMESSAGE STATE
+        // ==================================
 
         const bm = {
+
             conversations: [],
+
             current: null,
+
             messages: [],
+
             socket: null,
+
             typingTimer: null,
+
             reconnectTimer: null,
+
             typingUsers: new Map(),
+
             onlineUsers: new Set(),
+
             before: null,
+
             loading: false,
+
             searchRequest: 0,
+
             conversationRequest: 0,
+
             socketGeneration: 0,
+
             reconnectAttempts: 0
+
         };
+
+        // ==================================
+        // 50. API REQUEST
+        // ==================================
 
         const bmRequest = (path, options = {}) =>
             apiRequest("bmessage", path, options);
 
+        // ==================================
+        // 51. STATUS
+        // ==================================
+
         function bmStatus(message) {
+
             if (bmChatStatus) {
                 bmChatStatus.textContent = message;
             }
+
         }
 
+        // ==================================
+        // 52. CHAT VISIBILITY
+        // ==================================
+
         function bmShowChat() {
+
             bmEmpty.hidden = true;
+
             bmChat.hidden = false;
+
         }
 
         function bmShowEmpty() {
+
             bmEmpty.hidden = false;
+
             bmChat.hidden = true;
+
         }
+
+        // ==================================
+        // 53. SCROLL
+        // ==================================
 
         function bmScrollBottom() {
-            bmMessages.scrollTop = bmMessages.scrollHeight;
+
+            bmMessages.scrollTop =
+                bmMessages.scrollHeight;
+
         }
+
+        // ==================================
+        // 54. WEBSOCKET SEND
+        // ==================================
 
         function bmSendSocket(event) {
-            if (bm.socket?.readyState === WebSocket.OPEN) {
-                bm.socket.send(JSON.stringify(event));
+
+            if (
+                bm.socket?.readyState === WebSocket.OPEN
+            ) {
+
+                bm.socket.send(
+                    JSON.stringify(event)
+                );
+
             }
+
         }
 
-        // --------------------------------------
-        // CONVERSATIONS
-        // --------------------------------------
-
+        // ==================================
+        // 55. CONVERSATION NAME
+        // ==================================
 
         function bmConversationName(conversation) {
-            if (conversation.name) return conversation.name;
 
-            return conversation.members
+            if (conversation.name) {
+                return conversation.name;
+            }
+
+            return (conversation.members || [])
                 .map(member => member.bmail)
                 .join(", ");
+
         }
 
+        // ==================================
+        // 56. RENDER CONVERSATIONS
+        // ==================================
+
         function bmRenderConversations() {
+
             bmSidebar.replaceChildren();
 
             bm.conversations.forEach(conversation => {
-                const button = document.createElement("button");
-                button.className = "bmessage-conversation";
+
+                const button =
+                    document.createElement("button");
+
+                button.className =
+                    "bmessage-conversation";
+
                 button.classList.toggle(
                     "active",
                     String(conversation.id) === bm.current
                 );
 
-                const name = document.createElement("strong");
-                name.textContent = bmConversationName(conversation);
+                const name =
+                    document.createElement("strong");
 
-                const preview = document.createElement("small");
+                name.textContent =
+                    bmConversationName(conversation);
+
+                const preview =
+                    document.createElement("small");
+
                 preview.textContent =
                     conversation.kind === "group"
                         ? "Group conversation"
@@ -1729,484 +1957,65 @@ function setupWindow(
                 button.append(name, preview);
 
                 button.addEventListener("click", () => {
-                    openBMessageConversation(conversation.id);
+
+                    openBMessageConversation(
+                        conversation.id
+                    );
+
                 });
 
                 bmSidebar.appendChild(button);
+
             });
+
         }
+
+        // ==================================
+        // 57. LOAD CONVERSATIONS
+        // ==================================
 
         async function loadBMessageConversations() {
+
             try {
-                const data = await bmRequest("/conversations");
-                bm.conversations = data.conversations || [];
+
+                const data = await bmRequest(
+                    "/conversations"
+                );
+
+                bm.conversations =
+                    data.conversations || [];
+
                 bmRenderConversations();
 
-                if (bm.current && !bm.conversations.some(
-                    item => String(item.id) === bm.current
-                )) {
-                    bm.current = null;
-                    bmShowEmpty();
-                }
-            } catch (error) {
-                bmStatus(error.message);
-            }
-        }
-
-        // ======================================
-        // MESSAGE RENDERING
-        // ======================================
-
-        function bmRenderMessage(message) {
-            const item = document.createElement("article");
-            item.className = "bmessage-message";
-            item.dataset.messageId = message.id;
-
-            const sender = document.createElement("strong");
-            sender.textContent = message.sender;
-
-            const date = document.createElement("small");
-            date.textContent = new Date(
-                message.createdAt
-            ).toLocaleString();
-
-            const body = document.createElement("p");
-            body.textContent = message.body;
-
-            item.append(sender, date, body);
-            return item;
-        }
-
-        // ======================================
-        // OPEN CONVERSATION
-        // ======================================
-
-        async function openBMessageConversation(id) {
-            const conversationId = String(id);
-
-            bm.current = conversationId;
-            bm.messages = [];
-            bm.before = null;
-
-            bmRenderConversations();
-            bmShowChat();
-            bmMessages.replaceChildren();
-
-            const conversation = bm.conversations.find(
-                item => String(item.id) === conversationId
-            );
-
-            if (!conversation) return;
-
-            bmChatName.textContent =
-                bmConversationName(conversation);
-
-            bmStatus("Loading messages...");
-
-            try {
-                const data = await bmRequest(
-                    `/conversations/${id}/messages?limit=50`
-                );
-
-                if (bm.current !== conversationId) return;
-
-                bm.messages = data.messages || [];
-
-                bmMessages.replaceChildren(
-                    ...bm.messages.map(bmRenderMessage)
-                );
-
-                if (bm.messages.length) {
-                    bm.before = String(bm.messages[0].id);
-                }
-
-                bmMessages.scrollTop = bmMessages.scrollHeight;
-                bmStatus("");
-
-                await bmRequest(
-                    `/conversations/${id}/read`,
-                    { method: "POST" }
-                );
-
-            } catch (error) {
-                bmStatus(error.message);
-            }
-        }
-
-        // ======================================
-        // SEND MESSAGE
-        // ======================================
-
-        bmForm.addEventListener("submit", async event => {
-            event.preventDefault();
-
-            if (!bm.current) return;
-
-            const body = bmTextarea.value.trim();
-            if (!body) return;
-
-            const button = bmForm.querySelector("button");
-            button.disabled = true;
-
-            const conversationId = bm.current;
-
-            try {
-                const message = await bmRequest(
-                    `/conversations/${conversationId}/messages`,
-                    {
-                        method: "POST",
-                        body: JSON.stringify({ body })
-                    }
-                );
-
-                if (bm.current !== conversationId) return;
-
-                bmTextarea.value = "";
-
-                if (!bmMessages.querySelector(
-                    `[data-message-id="${message.id}"]`
-                )) {
-                    bmMessages.appendChild(
-                        bmRenderMessage(message)
-                    );
-                    bm.messages.push(message);
-                }
-
-                bmMessages.scrollTop = bmMessages.scrollHeight;
-
-                bmSendSocket({
-                    type: "typing:stop",
-                    conversationId
-                });
-
-            } catch (error) {
-                bmStatus(error.message);
-            } finally {
-                button.disabled = false;
-                bmTextarea.focus();
-            }
-        });
-
-        // ======================================
-        // TYPING INDICATORS
-        // ======================================
-
-        let bmTypingTimer;
-
-        bmTextarea.addEventListener("input", () => {
-            if (!bm.current) return;
-
-            bmSendSocket({
-                type: "typing:start",
-                conversationId: bm.current
-            });
-
-            clearTimeout(bmTypingTimer);
-
-            bmTypingTimer = setTimeout(() => {
-                bmSendSocket({
-                    type: "typing:stop",
-                    conversationId: bm.current
-                });
-            }, 1800);
-        });
-
-        // ======================================
-        // USER SEARCH
-        // ======================================
-
-        let bmSearchTimer;
-        let bmSearchVersion = 0;
-
-        bmSearch.addEventListener("input", () => {
-            clearTimeout(bmSearchTimer);
-            bmSearchTimer = setTimeout(
-                searchBMessageUsers,
-                350
-            );
-        });
-
-        async function searchBMessageUsers() {
-            const query = bmSearch.value.trim();
-            const version = ++bmSearchVersion;
-
-            bmSearchResults.replaceChildren();
-
-            if (query.length < 2) return;
-
-            try {
-                const data = await bmRequest(
-                    "/users?q=" + encodeURIComponent(query)
-                );
-
                 if (
-                    version !== bmSearchVersion ||
-                    bmSearch.value.trim() !== query
-                ) return;
-
-                (data.users || []).forEach(user => {
-                    const button = document.createElement("button");
-                    button.className = "bmessage-search-result";
-                    button.textContent = user.bmail;
-
-                    button.addEventListener("click", async () => {
-                        button.disabled = true;
-
-                        try {
-                            const result = await bmRequest(
-                                "/conversations",
-                                {
-                                    method: "POST",
-                                    body: JSON.stringify({
-                                        participants: [user.bmail]
-                                    })
-                                }
-                            );
-
-                            bmSearch.value = "";
-                            bmSearchResults.replaceChildren();
-
-                            await loadBMessageConversations();
-                            await openBMessageConversation(result.id);
-
-                        } catch (error) {
-                            bmStatus(error.message);
-                            button.disabled = false;
-                        }
-                    });
-
-                    bmSearchResults.appendChild(button);
-                });
-
-                if (!data.users?.length) {
-                    const empty = document.createElement("p");
-                    empty.textContent = "No users found.";
-                    bmSearchResults.appendChild(empty);
-                }
-
-            } catch (error) {
-                if (version === bmSearchVersion) {
-                    bmStatus(error.message);
-                }
-            }
-        }
-
-        // ======================================
-        // CREATE GROUP
-        // ======================================
-
-        bmessage.querySelector(".bmessage-new-button")
-            ?.addEventListener("click", async () => {
-                const input = prompt(
-                    "Enter Bmail addresses separated by commas:"
-                );
-
-                if (!input?.trim()) return;
-
-                const participants = [
-                    ...new Set(
-                        input.split(",")
-                            .map(value => value.trim())
-                            .filter(Boolean)
+                    bm.current &&
+                    !bm.conversations.some(
+                        item =>
+                            String(item.id) === bm.current
                     )
-                ];
+                ) {
 
-                const name = prompt("Group name (optional):");
+                    bm.current = null;
 
-                try {
-                    const result = await bmRequest(
-                        "/conversations",
-                        {
-                            method: "POST",
-                            body: JSON.stringify({
-                                participants,
-                                ...(name?.trim()
-                                    ? { name: name.trim() }
-                                    : {})
-                            })
-                        }
-                    );
+                    bmShowEmpty();
 
-                    await loadBMessageConversations();
-                    await openBMessageConversation(result.id);
-
-                } catch (error) {
-                    bmStatus(error.message);
                 }
-            });
-
-        // ======================================
-        // WEBSOCKET
-        // ======================================
-
-        async function connectBMessageSocket() {
-            if (!bmessage || bmessage.style.display === "none") return;
-
-            if (
-                bm.socket &&
-                [WebSocket.OPEN, WebSocket.CONNECTING]
-                    .includes(bm.socket.readyState)
-            ) return;
-
-            try {
-                const { ticket } = await bmRequest(
-                    "/socket-ticket",
-                    { method: "POST" }
-                );
-
-                const protocol =
-                    location.protocol === "https:" ? "wss:" : "ws:";
-
-                const host = API_URL
-                    ? new URL(API_URL).host
-                    : location.host;
-
-                const socket = new WebSocket(
-                    `${protocol}//${host}/api/bmessage/ws?ticket=${encodeURIComponent(ticket)}`
-                );
-
-                bm.socket = socket;
-
-                socket.addEventListener("message", event => {
-                    if (bm.socket !== socket) return;
-
-                    try {
-                        handleBMessageEvent(JSON.parse(event.data));
-                    } catch {
-                        console.error("Invalid BMessage event.");
-                    }
-                });
-
-                socket.addEventListener("close", () => {
-                    if (bm.socket !== socket) return;
-
-                    bm.socket = null;
-
-                    if (bmessage.style.display !== "none") {
-                        setTimeout(connectBMessageSocket, 3000);
-                    }
-                });
-
-                socket.addEventListener("open", () => {
-                    console.log("BMessage connected.");
-                });
 
             } catch (error) {
-                console.error("BMessage socket:", error);
+
+                bmStatus(error.message);
+
             }
+
         }
 
-        // ======================================
-        // REAL-TIME EVENTS
-        // ======================================
-
-        function handleBMessageEvent(event) {
-            const id = String(event.conversationId ?? "");
-
-            switch (event.type) {
-                case "connected":
-                    break;
-
-                case "conversation:created":
-                case "conversation:renamed":
-                case "member:added":
-                case "member:removed":
-                case "member:left":
-                    loadBMessageConversations();
-                    break;
-
-                case "conversation:deleted":
-                    loadBMessageConversations();
-
-                    if (id === bm.current) {
-                        bm.current = null;
-                        bm.messages = [];
-                        bmShowEmpty();
-                    }
-                    break;
-
-                case "message:new":
-                    if (id === bm.current) {
-                        const message = event.message;
-
-                        if (!bmMessages.querySelector(
-                            `[data-message-id="${message.id}"]`
-                        )) {
-                            bmMessages.appendChild(
-                                bmRenderMessage(message)
-                            );
-                            bm.messages.push(message);
-                        }
-
-                        bmMessages.scrollTop = bmMessages.scrollHeight;
-
-                        bmRequest(
-                            `/conversations/${id}/read`,
-                            { method: "POST" }
-                        ).catch(console.error);
-
-                    } else {
-                        loadBMessageConversations();
-                    }
-                    break;
-
-                case "presence:update":
-                    if (event.online) {
-                        bm.onlineUsers.add(event.bmail);
-                    } else {
-                        bm.onlineUsers.delete(event.bmail);
-                    }
-                    break;
-
-                case "typing:start":
-                    if (id === bm.current) {
-                        bm.typingUsers.set(event.bmail, Date.now());
-                        bmUpdateTyping();
-                    }
-                    break;
-
-                case "typing:stop":
-                    bm.typingUsers.delete(event.bmail);
-                    bmUpdateTyping();
-                    break;
-
-                case "message:read":
-                    break;
-            }
-        }
-
-        function bmUpdateTyping() {
-            const now = Date.now();
-
-            for (const [user, time] of bm.typingUsers) {
-                if (now - time > 5000) {
-                    bm.typingUsers.delete(user);
-                }
-            }
-
-            if (bmTyping) {
-                const users = [...bm.typingUsers.keys()];
-
-                bmTyping.textContent = users.length
-                    ? users.join(", ") +
-                      (users.length === 1
-                        ? " is typing..."
-                        : " are typing...")
-                    : "";
-            }
-        }
-
-        // ======================================
-        // INITIALIZE BMESSAGE
-        // ======================================
-
-        bmShowEmpty();
-
-        console.log("BMessage frontend initialized.");
+        console.log(
+            "BMessage window initialized."
+        );
 
     }
-}
 
+}
 // ==========================================
 // 23. INITIALIZE DESKTOP
 // ==========================================
