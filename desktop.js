@@ -1269,6 +1269,934 @@ document.querySelector(".logout-button")
 
     });
 
+    
+
+// ==========================================
+// 22. BMESSAGE - DISCORD STYLE FRONTEND
+// ==========================================
+
+const bmessage = document.getElementById("bmessage-app");
+
+if (bmessage) {
+
+    // --------------------------------------
+    // WINDOW MANAGEMENT
+    // --------------------------------------
+
+    
+function setupWindow(
+    windowElement,
+    titleSelector,
+    closeSelector,
+    minimizeSelector,
+    maximizeSelector
+) {
+    if (!windowElement) return;
+
+    const title = windowElement.querySelector(titleSelector);
+    const close = windowElement.querySelector(closeSelector);
+    const minimize = windowElement.querySelector(minimizeSelector);
+    const maximize = windowElement.querySelector(maximizeSelector);
+
+    // Ensure the window can be positioned.
+    if (getComputedStyle(windowElement).position === "static") {
+        windowElement.style.position = "absolute";
+    }
+
+    close?.addEventListener("click", () => {
+        windowElement.style.display = "none";
+    });
+
+    minimize?.addEventListener("click", () => {
+        windowElement.style.display = "none";
+    });
+
+    let maximized = false;
+    let previousSize = null;
+
+    maximize?.addEventListener("click", () => {
+        if (!maximized) {
+            const rect = windowElement.getBoundingClientRect();
+
+            previousSize = {
+                top: rect.top,
+                left: rect.left,
+                width: rect.width,
+                height: rect.height,
+                position: getComputedStyle(windowElement).position,
+                borderRadius: windowElement.style.borderRadius
+            };
+
+            windowElement.style.position = "fixed";
+            windowElement.style.top = "44px";
+            windowElement.style.left = "0";
+            windowElement.style.width = "100vw";
+            windowElement.style.height = "calc(100vh - 44px)";
+            windowElement.style.borderRadius = "0";
+
+            maximize.textContent = "Restore";
+            maximized = true;
+
+        } else {
+            if (!previousSize) return;
+
+            windowElement.style.position = previousSize.position;
+            windowElement.style.top = previousSize.top + "px";
+            windowElement.style.left = previousSize.left + "px";
+            windowElement.style.width = previousSize.width + "px";
+            windowElement.style.height = previousSize.height + "px";
+            windowElement.style.borderRadius =
+                previousSize.borderRadius;
+
+            maximize.textContent = "Maximize";
+            maximized = false;
+        }
+    });
+
+    // DRAGGING
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    title?.addEventListener("pointerdown", event => {
+        if (maximized || event.button !== 0) return;
+        if (event.target.closest("button, input, select")) return;
+
+        dragging = true;
+
+        const rect = windowElement.getBoundingClientRect();
+
+        offsetX = event.clientX - rect.left;
+        offsetY = event.clientY - rect.top;
+
+        title.setPointerCapture(event.pointerId);
+        event.preventDefault();
+    });
+
+    title?.addEventListener("pointermove", event => {
+        if (!dragging || maximized) return;
+
+        let x = event.clientX - offsetX;
+        let y = event.clientY - offsetY;
+
+        x = Math.max(
+            0,
+            Math.min(x, window.innerWidth - windowElement.offsetWidth)
+        );
+
+        y = Math.max(
+            44,
+            Math.min(y, window.innerHeight - 50)
+        );
+
+        windowElement.style.left = x + "px";
+        windowElement.style.top = y + "px";
+    });
+
+    function stopDragging() {
+        dragging = false;
+    }
+
+    title?.addEventListener("pointerup", stopDragging);
+    title?.addEventListener("pointercancel", stopDragging);
+}
+
+
+    window.openapp = function (appName) {
+
+        desktopApps.forEach(app => {
+            app.style.display = "none";
+        });
+
+        if (appName === "file-explorer" && explorer) {
+            explorer.style.display = "block";
+        }
+
+        if (appName === "settings" && settings) {
+            settings.style.display = "flex";
+        }
+
+        if (appName === "text-editor" && editor) {
+            editor.style.display = "block";
+            editorArea?.focus();
+        }
+
+        if (appName === "bmail" && bmail) {
+            bmail.style.display = "flex";
+            showFolder("inbox");
+        }
+
+        if (appName === "bmessage") {
+            bmessage.style.display = "flex";
+            loadBMessageConversations();
+            connectBMessageSocket();
+        }
+
+    };
+
+    document.querySelector(".bmessage-desktop-icon")
+        ?.addEventListener("click", () => openapp("bmessage"));
+
+    // --------------------------------------
+    // ELEMENTS
+    // --------------------------------------
+
+    const bmSidebar = bmessage.querySelector(
+        ".bmessage-conversations"
+    );
+
+    const bmMessages = bmessage.querySelector(
+        ".bmessage-messages"
+    );
+
+    const bmEmpty = bmessage.querySelector(
+        ".bmessage-empty"
+    );
+
+    const bmChat = bmessage.querySelector(
+        ".bmessage-chat"
+    );
+
+    const bmForm = bmessage.querySelector(
+        ".bmessage-send-form"
+    );
+
+    const bmSearch = bmessage.querySelector(
+        ".bmessage-search"
+    );
+
+    const bmSearchResults = bmessage.querySelector(
+        ".bmessage-search-results"
+    );
+
+    const bmTextarea = bmForm?.elements.body;
+
+    const bmChatName = bmessage.querySelector(
+        ".bmessage-chat-name"
+    );
+
+    const bmChatStatus = bmessage.querySelector(
+        ".bmessage-chat-status"
+    );
+
+    const bmTyping = bmessage.querySelector(
+        ".bmessage-typing"
+    );
+
+    if (
+        !bmSidebar ||
+        !bmMessages ||
+        !bmEmpty ||
+        !bmChat ||
+        !bmForm ||
+        !bmSearch ||
+        !bmSearchResults ||
+        !bmTextarea
+    ) {
+        console.error(
+            "BMessage: Required HTML elements are missing."
+        );
+
+    } else {
+
+        // --------------------------------------
+        // VISUAL POLISH
+        // --------------------------------------
+
+        if (!document.getElementById("bmessage-js-style")) {
+
+            const style = document.createElement("style");
+            style.id = "bmessage-js-style";
+
+            style.textContent = `
+                #bmessage-app {
+                    overflow: hidden;
+                    min-width: 520px;
+                    min-height: 350px;
+                }
+
+                #bmessage-app .bmessage-conversations {
+                    overflow-y: auto;
+                    scrollbar-width: thin;
+                }
+
+                #bmessage-app .bmessage-conversation {
+                    display: flex;
+                    flex-direction: column;
+                    width: calc(100% - 12px);
+                    margin: 3px 6px;
+                    padding: 11px 13px;
+                    gap: 5px;
+                    border: 0;
+                    border-radius: 7px;
+                    text-align: left;
+                    cursor: pointer;
+                    transition: background .15s;
+                }
+
+                #bmessage-app .bmessage-conversation:hover {
+                    background: rgba(128,128,128,.14);
+                }
+
+                #bmessage-app .bmessage-conversation.active {
+                    background: rgba(110,110,255,.18);
+                }
+
+                #bmessage-app .bmessage-conversation strong {
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                #bmessage-app .bmessage-conversation small {
+                    opacity: .65;
+                }
+
+                #bmessage-app .bmessage-messages {
+                    overflow-y: auto;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 15px;
+                    padding: 18px;
+                    scroll-behavior: smooth;
+                }
+
+                #bmessage-app .bmessage-message {
+                    display: grid;
+                    grid-template-columns: 1fr auto;
+                    gap: 5px 12px;
+                    padding: 9px 12px;
+                    border-radius: 8px;
+                    transition: background .15s;
+                }
+
+                #bmessage-app .bmessage-message:hover {
+                    background: rgba(128,128,128,.07);
+                }
+
+                #bmessage-app .bmessage-message strong {
+                    font-size: 13px;
+                }
+
+                #bmessage-app .bmessage-message small {
+                    opacity: .55;
+                    font-size: 11px;
+                }
+
+                #bmessage-app .bmessage-message p {
+                    grid-column: 1 / -1;
+                    margin: 0;
+                    white-space: pre-wrap;
+                    overflow-wrap: anywhere;
+                    line-height: 1.5;
+                }
+
+                #bmessage-app .bmessage-send-form {
+                    display: flex;
+                    gap: 9px;
+                    padding: 12px;
+                }
+
+                #bmessage-app .bmessage-send-form textarea {
+                    flex: 1;
+                    min-width: 0;
+                    resize: none;
+                }
+
+                #bmessage-app .bmessage-search-results {
+                    position: relative;
+                    z-index: 10;
+                    max-height: 220px;
+                    overflow-y: auto;
+                }
+
+                #bmessage-app .bmessage-search-result {
+                    display: block;
+                    width: 100%;
+                    padding: 10px;
+                    text-align: left;
+                    cursor: pointer;
+                }
+
+                #bmessage-app .bmessage-typing {
+                    min-height: 18px;
+                    font-size: 12px;
+                    opacity: .7;
+                }
+
+                #bmessage-app button:disabled {
+                    opacity: .5;
+                    cursor: not-allowed;
+                }
+            `;
+
+            document.head.appendChild(style);
+        }
+
+        // --------------------------------------
+        // STATE
+        // --------------------------------------
+
+        const bm = {
+            conversations: [],
+            current: null,
+            messages: [],
+            socket: null,
+            typingTimer: null,
+            reconnectTimer: null,
+            typingUsers: new Map(),
+            onlineUsers: new Set(),
+            before: null,
+            loading: false,
+            searchRequest: 0,
+            conversationRequest: 0,
+            socketGeneration: 0,
+            reconnectAttempts: 0
+        };
+
+        const bmRequest = (path, options = {}) =>
+            apiRequest("bmessage", path, options);
+
+        function bmStatus(message) {
+            if (bmChatStatus) {
+                bmChatStatus.textContent = message;
+            }
+        }
+
+        function bmShowChat() {
+            bmEmpty.hidden = true;
+            bmChat.hidden = false;
+        }
+
+        function bmShowEmpty() {
+            bmEmpty.hidden = false;
+            bmChat.hidden = true;
+        }
+
+        function bmScrollBottom() {
+            bmMessages.scrollTop = bmMessages.scrollHeight;
+        }
+
+        function bmSendSocket(event) {
+            if (bm.socket?.readyState === WebSocket.OPEN) {
+                bm.socket.send(JSON.stringify(event));
+            }
+        }
+
+        // --------------------------------------
+        // CONVERSATIONS
+        // --------------------------------------
+
+
+        function bmConversationName(conversation) {
+            if (conversation.name) return conversation.name;
+
+            return conversation.members
+                .map(member => member.bmail)
+                .join(", ");
+        }
+
+        function bmRenderConversations() {
+            bmSidebar.replaceChildren();
+
+            bm.conversations.forEach(conversation => {
+                const button = document.createElement("button");
+                button.className = "bmessage-conversation";
+                button.classList.toggle(
+                    "active",
+                    String(conversation.id) === bm.current
+                );
+
+                const name = document.createElement("strong");
+                name.textContent = bmConversationName(conversation);
+
+                const preview = document.createElement("small");
+                preview.textContent =
+                    conversation.kind === "group"
+                        ? "Group conversation"
+                        : "Direct message";
+
+                button.append(name, preview);
+
+                button.addEventListener("click", () => {
+                    openBMessageConversation(conversation.id);
+                });
+
+                bmSidebar.appendChild(button);
+            });
+        }
+
+        async function loadBMessageConversations() {
+            try {
+                const data = await bmRequest("/conversations");
+                bm.conversations = data.conversations || [];
+                bmRenderConversations();
+
+                if (bm.current && !bm.conversations.some(
+                    item => String(item.id) === bm.current
+                )) {
+                    bm.current = null;
+                    bmShowEmpty();
+                }
+            } catch (error) {
+                bmStatus(error.message);
+            }
+        }
+
+        // ======================================
+        // MESSAGE RENDERING
+        // ======================================
+
+        function bmRenderMessage(message) {
+            const item = document.createElement("article");
+            item.className = "bmessage-message";
+            item.dataset.messageId = message.id;
+
+            const sender = document.createElement("strong");
+            sender.textContent = message.sender;
+
+            const date = document.createElement("small");
+            date.textContent = new Date(
+                message.createdAt
+            ).toLocaleString();
+
+            const body = document.createElement("p");
+            body.textContent = message.body;
+
+            item.append(sender, date, body);
+            return item;
+        }
+
+        // ======================================
+        // OPEN CONVERSATION
+        // ======================================
+
+        async function openBMessageConversation(id) {
+            const conversationId = String(id);
+
+            bm.current = conversationId;
+            bm.messages = [];
+            bm.before = null;
+
+            bmRenderConversations();
+            bmShowChat();
+            bmMessages.replaceChildren();
+
+            const conversation = bm.conversations.find(
+                item => String(item.id) === conversationId
+            );
+
+            if (!conversation) return;
+
+            bmChatName.textContent =
+                bmConversationName(conversation);
+
+            bmStatus("Loading messages...");
+
+            try {
+                const data = await bmRequest(
+                    `/conversations/${id}/messages?limit=50`
+                );
+
+                if (bm.current !== conversationId) return;
+
+                bm.messages = data.messages || [];
+
+                bmMessages.replaceChildren(
+                    ...bm.messages.map(bmRenderMessage)
+                );
+
+                if (bm.messages.length) {
+                    bm.before = String(bm.messages[0].id);
+                }
+
+                bmMessages.scrollTop = bmMessages.scrollHeight;
+                bmStatus("");
+
+                await bmRequest(
+                    `/conversations/${id}/read`,
+                    { method: "POST" }
+                );
+
+            } catch (error) {
+                bmStatus(error.message);
+            }
+        }
+
+        // ======================================
+        // SEND MESSAGE
+        // ======================================
+
+        bmForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            if (!bm.current) return;
+
+            const body = bmTextarea.value.trim();
+            if (!body) return;
+
+            const button = bmForm.querySelector("button");
+            button.disabled = true;
+
+            const conversationId = bm.current;
+
+            try {
+                const message = await bmRequest(
+                    `/conversations/${conversationId}/messages`,
+                    {
+                        method: "POST",
+                        body: JSON.stringify({ body })
+                    }
+                );
+
+                if (bm.current !== conversationId) return;
+
+                bmTextarea.value = "";
+
+                if (!bmMessages.querySelector(
+                    `[data-message-id="${message.id}"]`
+                )) {
+                    bmMessages.appendChild(
+                        bmRenderMessage(message)
+                    );
+                    bm.messages.push(message);
+                }
+
+                bmMessages.scrollTop = bmMessages.scrollHeight;
+
+                bmSendSocket({
+                    type: "typing:stop",
+                    conversationId
+                });
+
+            } catch (error) {
+                bmStatus(error.message);
+            } finally {
+                button.disabled = false;
+                bmTextarea.focus();
+            }
+        });
+
+        // ======================================
+        // TYPING INDICATORS
+        // ======================================
+
+        let bmTypingTimer;
+
+        bmTextarea.addEventListener("input", () => {
+            if (!bm.current) return;
+
+            bmSendSocket({
+                type: "typing:start",
+                conversationId: bm.current
+            });
+
+            clearTimeout(bmTypingTimer);
+
+            bmTypingTimer = setTimeout(() => {
+                bmSendSocket({
+                    type: "typing:stop",
+                    conversationId: bm.current
+                });
+            }, 1800);
+        });
+
+        // ======================================
+        // USER SEARCH
+        // ======================================
+
+        let bmSearchTimer;
+        let bmSearchVersion = 0;
+
+        bmSearch.addEventListener("input", () => {
+            clearTimeout(bmSearchTimer);
+            bmSearchTimer = setTimeout(
+                searchBMessageUsers,
+                350
+            );
+        });
+
+        async function searchBMessageUsers() {
+            const query = bmSearch.value.trim();
+            const version = ++bmSearchVersion;
+
+            bmSearchResults.replaceChildren();
+
+            if (query.length < 2) return;
+
+            try {
+                const data = await bmRequest(
+                    "/users?q=" + encodeURIComponent(query)
+                );
+
+                if (
+                    version !== bmSearchVersion ||
+                    bmSearch.value.trim() !== query
+                ) return;
+
+                (data.users || []).forEach(user => {
+                    const button = document.createElement("button");
+                    button.className = "bmessage-search-result";
+                    button.textContent = user.bmail;
+
+                    button.addEventListener("click", async () => {
+                        button.disabled = true;
+
+                        try {
+                            const result = await bmRequest(
+                                "/conversations",
+                                {
+                                    method: "POST",
+                                    body: JSON.stringify({
+                                        participants: [user.bmail]
+                                    })
+                                }
+                            );
+
+                            bmSearch.value = "";
+                            bmSearchResults.replaceChildren();
+
+                            await loadBMessageConversations();
+                            await openBMessageConversation(result.id);
+
+                        } catch (error) {
+                            bmStatus(error.message);
+                            button.disabled = false;
+                        }
+                    });
+
+                    bmSearchResults.appendChild(button);
+                });
+
+                if (!data.users?.length) {
+                    const empty = document.createElement("p");
+                    empty.textContent = "No users found.";
+                    bmSearchResults.appendChild(empty);
+                }
+
+            } catch (error) {
+                if (version === bmSearchVersion) {
+                    bmStatus(error.message);
+                }
+            }
+        }
+
+        // ======================================
+        // CREATE GROUP
+        // ======================================
+
+        bmessage.querySelector(".bmessage-new-button")
+            ?.addEventListener("click", async () => {
+                const input = prompt(
+                    "Enter Bmail addresses separated by commas:"
+                );
+
+                if (!input?.trim()) return;
+
+                const participants = [
+                    ...new Set(
+                        input.split(",")
+                            .map(value => value.trim())
+                            .filter(Boolean)
+                    )
+                ];
+
+                const name = prompt("Group name (optional):");
+
+                try {
+                    const result = await bmRequest(
+                        "/conversations",
+                        {
+                            method: "POST",
+                            body: JSON.stringify({
+                                participants,
+                                ...(name?.trim()
+                                    ? { name: name.trim() }
+                                    : {})
+                            })
+                        }
+                    );
+
+                    await loadBMessageConversations();
+                    await openBMessageConversation(result.id);
+
+                } catch (error) {
+                    bmStatus(error.message);
+                }
+            });
+
+        // ======================================
+        // WEBSOCKET
+        // ======================================
+
+        async function connectBMessageSocket() {
+            if (!bmessage || bmessage.style.display === "none") return;
+
+            if (
+                bm.socket &&
+                [WebSocket.OPEN, WebSocket.CONNECTING]
+                    .includes(bm.socket.readyState)
+            ) return;
+
+            try {
+                const { ticket } = await bmRequest(
+                    "/socket-ticket",
+                    { method: "POST" }
+                );
+
+                const protocol =
+                    location.protocol === "https:" ? "wss:" : "ws:";
+
+                const host = API_URL
+                    ? new URL(API_URL).host
+                    : location.host;
+
+                const socket = new WebSocket(
+                    `${protocol}//${host}/api/bmessage/ws?ticket=${encodeURIComponent(ticket)}`
+                );
+
+                bm.socket = socket;
+
+                socket.addEventListener("message", event => {
+                    if (bm.socket !== socket) return;
+
+                    try {
+                        handleBMessageEvent(JSON.parse(event.data));
+                    } catch {
+                        console.error("Invalid BMessage event.");
+                    }
+                });
+
+                socket.addEventListener("close", () => {
+                    if (bm.socket !== socket) return;
+
+                    bm.socket = null;
+
+                    if (bmessage.style.display !== "none") {
+                        setTimeout(connectBMessageSocket, 3000);
+                    }
+                });
+
+                socket.addEventListener("open", () => {
+                    console.log("BMessage connected.");
+                });
+
+            } catch (error) {
+                console.error("BMessage socket:", error);
+            }
+        }
+
+        // ======================================
+        // REAL-TIME EVENTS
+        // ======================================
+
+        function handleBMessageEvent(event) {
+            const id = String(event.conversationId ?? "");
+
+            switch (event.type) {
+                case "connected":
+                    break;
+
+                case "conversation:created":
+                case "conversation:renamed":
+                case "member:added":
+                case "member:removed":
+                case "member:left":
+                    loadBMessageConversations();
+                    break;
+
+                case "conversation:deleted":
+                    loadBMessageConversations();
+
+                    if (id === bm.current) {
+                        bm.current = null;
+                        bm.messages = [];
+                        bmShowEmpty();
+                    }
+                    break;
+
+                case "message:new":
+                    if (id === bm.current) {
+                        const message = event.message;
+
+                        if (!bmMessages.querySelector(
+                            `[data-message-id="${message.id}"]`
+                        )) {
+                            bmMessages.appendChild(
+                                bmRenderMessage(message)
+                            );
+                            bm.messages.push(message);
+                        }
+
+                        bmMessages.scrollTop = bmMessages.scrollHeight;
+
+                        bmRequest(
+                            `/conversations/${id}/read`,
+                            { method: "POST" }
+                        ).catch(console.error);
+
+                    } else {
+                        loadBMessageConversations();
+                    }
+                    break;
+
+                case "presence:update":
+                    if (event.online) {
+                        bm.onlineUsers.add(event.bmail);
+                    } else {
+                        bm.onlineUsers.delete(event.bmail);
+                    }
+                    break;
+
+                case "typing:start":
+                    if (id === bm.current) {
+                        bm.typingUsers.set(event.bmail, Date.now());
+                        bmUpdateTyping();
+                    }
+                    break;
+
+                case "typing:stop":
+                    bm.typingUsers.delete(event.bmail);
+                    bmUpdateTyping();
+                    break;
+
+                case "message:read":
+                    break;
+            }
+        }
+
+        function bmUpdateTyping() {
+            const now = Date.now();
+
+            for (const [user, time] of bm.typingUsers) {
+                if (now - time > 5000) {
+                    bm.typingUsers.delete(user);
+                }
+            }
+
+            if (bmTyping) {
+                const users = [...bm.typingUsers.keys()];
+
+                bmTyping.textContent = users.length
+                    ? users.join(", ") +
+                      (users.length === 1
+                        ? " is typing..."
+                        : " are typing...")
+                    : "";
+            }
+        }
+
+        // ======================================
+        // INITIALIZE BMESSAGE
+        // ======================================
+
+        bmShowEmpty();
+
+        console.log("BMessage frontend initialized.");
+
+    }
+}
+
 // ==========================================
 // 23. INITIALIZE DESKTOP
 // ==========================================
@@ -1280,4 +2208,3 @@ openSection2("General");
 console.log("BOS Desktop loaded successfully.");
 
 });
-

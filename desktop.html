@@ -46,6 +46,11 @@
                  alt="" width="32" height="28">
             Bmail
         </button>
+        <button class="bmessage-desktop-icon">
+    <img src="https://br-lively-shape-befxmkau.storage.c-9.us-east-2.aws.neon.tech/assets/bmessage.png"
+         alt="" width="32" height="28">
+    BMessage
+</button>
     </div>
 
     <!-- FILE EXPLORER -->
@@ -161,6 +166,123 @@
             </div>
         </div>
     </div>
+
+    <!-- BMESSAGE -->
+<div id="bmessage-app" style="display:none;">
+
+    <div class="bmessage-title">
+        <h2>BMessage</h2>
+        <span class="bmessage-account"></span>
+
+        <button class="close-bmessage-button">Close</button>
+        <button class="minimize-bmessage-button">Minimize</button>
+        <button class="maximize-bmessage-button">Maximize</button>
+    </div>
+
+    <div class="bmessage-body">
+
+        <!-- CONVERSATION SIDEBAR -->
+        <aside class="bmessage-sidebar">
+
+            <div class="bmessage-sidebar-header">
+                <h3>Messages</h3>
+                <button class="bmessage-new-button">+</button>
+            </div>
+
+            <input class="bmessage-search"
+                   type="search"
+                   placeholder="Search people...">
+
+            <div class="bmessage-search-results"></div>
+
+            <button class="bmessage-chats-tab">Chats</button>
+            <button class="bmessage-groups-tab">Groups</button>
+
+            <div class="bmessage-conversation-list"></div>
+
+        </aside>
+
+        <!-- CHAT AREA -->
+        <main class="bmessage-main">
+
+            <div class="bmessage-empty">
+                <h2>BMessage</h2>
+                <p>Select a conversation to start messaging.</p>
+            </div>
+
+            <div class="bmessage-chat" hidden>
+
+                <header class="bmessage-chat-header">
+                    <div>
+                        <h3 class="bmessage-chat-name"></h3>
+                        <p class="bmessage-chat-members"></p>
+                    </div>
+
+                    <button class="bmessage-group-settings" hidden>
+                        Group settings
+                    </button>
+                </header>
+
+                <div class="bmessage-messages"></div>
+
+                <p class="bmessage-typing" role="status"></p>
+
+                <form class="bmessage-compose">
+                    <textarea name="body"
+                              placeholder="Write a message..."
+                              maxlength="10000"
+                              required></textarea>
+                    <button type="submit">Send</button>
+                </form>
+
+            </div>
+
+            <!-- NEW CONVERSATION -->
+            <div class="bmessage-new-chat" hidden>
+                <h2>New conversation</h2>
+
+                <input class="bmessage-recipient"
+                       placeholder="Find someone by BMail">
+
+                <div class="bmessage-recipient-results"></div>
+
+                <button class="bmessage-create-group">
+                    Create group
+                </button>
+
+                <button class="bmessage-cancel-new">
+                    Cancel
+                </button>
+            </div>
+
+            <!-- GROUP CREATION -->
+            <div class="bmessage-group-create" hidden>
+                <h2>Create group</h2>
+
+                <input class="bmessage-group-name"
+                       placeholder="Group name"
+                       maxlength="80">
+
+                <input class="bmessage-group-members"
+                       placeholder="Add people by BMail">
+
+                <div class="bmessage-group-selected"></div>
+                <div class="bmessage-group-results"></div>
+
+                <button class="bmessage-group-submit">
+                    Create group
+                </button>
+
+                <button class="bmessage-group-cancel">
+                    Cancel
+                </button>
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
 
     <!-- SETTINGS -->
     <div id="settings-app" style="display:none;">

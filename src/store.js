@@ -1,5 +1,6 @@
 import pg from "pg";
 import { createMail } from "./bmail.js";
+import { createBMessage } from "./bmessage-store.js";
 
 export async function createStore(databaseUrl, storageLimitBytes, ownerEmails = []) {
   const owners = new Set(ownerEmails);
@@ -87,6 +88,7 @@ export async function createStore(databaseUrl, storageLimitBytes, ownerEmails = 
       await pool.query("UPDATE bos_users SET role = $2 WHERE email = $1", [email, role]);
     },
     mail: await createMail(pool),
+    bmessage: await createBMessage(pool),
     async ping() {
       await pool.query("SELECT 1");
     },

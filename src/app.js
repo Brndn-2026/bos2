@@ -6,6 +6,8 @@ import Fastify from "fastify";
 import { registerBmail } from "./bmail.js";
 import { registerRoles } from "./roles.js";
 import { ApiError, EmailParams, Health, RegisterBody, RenameBody, UserData } from "./schemas.js";
+import fastifyWebsocket from "@fastify/websocket";
+import { registerBMessage } from "./bmessage.js";
 
 // The BOS web pages. Listed one by one so source and repo files are never served.
 const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
@@ -127,7 +129,12 @@ export async function buildApp({ store, verify, logger = false }) {
       return user ?? reply.code(409).send({ error: "That address is taken" });
     },
   );
-
+  await app.register(fastifyWebsocket, {
+  options: {
+    maxPayload: 64 * 1024,
+  },
+});
+  registerBMessage(app, { store, authorize, errors, security });
   registerBmail(app, { store, authorize, errors, security });
   registerRoles(app, { store, authorize, errors, security });
 
