@@ -12,7 +12,7 @@ One Node service serves the BOS pages and a typed REST API.
 | GET | `/health` | 200 when the database is reachable |
 | POST | `/api/user-data/:email` | Registers `{ "userId": "<uuid>" }` (201), or returns the existing record (200) |
 | GET | `/api/user-data/:email` | Returns the record, 404 if not registered |
-| PATCH | `/api/user-data/:email` | `{ "name": "<new name>" }` changes the bmail address, 409 if taken |
+| PATCH | `/api/user-data/:email` | `{ "name": "<new name>" }` changes the bmail address, 409 if taken; old addresses forward |
 | GET | `/api/roles/:email` | Everyone's bmail address and role (owners and admins) |
 | PATCH | `/api/roles/:email` | `{ "bmail", "role": "admin" \| "tester" \| "user" }`; only owners change admins |
 | GET | `/openapi.json` | OpenAPI description |

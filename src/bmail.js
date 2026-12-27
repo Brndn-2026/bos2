@@ -75,8 +75,13 @@ export async function createMail(pool) {
       const bmail = address.includes("@") ? address : address + DOMAIN;
       const { rowCount } = await pool.query(
         `INSERT INTO bos_mail (sender_email, sender_bmail, recipient_email, recipient_bmail, subject, body)
-         SELECT $1, $2, email, bmail, $4, $5 FROM bos_users WHERE bmail = $3
-         ORDER BY created_at LIMIT 1`,
+         SELECT $1, $2, email, $3, $4, $5 FROM (
+           SELECT email, 1 AS priority FROM bos_users WHERE bmail = $3
+           UNION ALL
+           -- Forward an address someone has moved away from.
+           SELECT email, 2 FROM bos_old_bmail JOIN bos_users USING (email) WHERE bos_old_bmail.bmail = $3
+         ) AS found
+         ORDER BY priority LIMIT 1`,
         [sender.email, sender.bmail, bmail, subject, body],
       );
       return rowCount === 1;

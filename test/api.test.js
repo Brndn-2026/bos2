@@ -194,3 +194,22 @@ test("owners and admins assign roles; only owners touch admins", async () => {
   assert.equal((await roles(a, jwtA, { bmail: owner.bmail, role: "user" })).statusCode, 403);
   assert.equal((await call("GET", jwtB, undefined, b)).json().role, "tester");
 });
+
+test("forwards mail from every old address", async () => {
+  const [me, them] = ["me", "them"].map((n) => `fwd-${n}-${Date.now()}@example.com`);
+  const jwt = await token({ email: me });
+  const theirs = await token({ email: them });
+  const req = (method, url, auth, payload) =>
+    app.inject({ method, url, headers: { authorization: `Bearer ${auth}` }, ...(payload && { payload }) });
+  const first = (await call("POST", jwt, { userId }, me)).json().bmail;
+  await call("POST", theirs, { userId }, them);
+  const second = `fwd2-${Date.now()}`;
+  await req("PATCH", `/api/user-data/${me}`, jwt, { name: second });
+  await req("PATCH", `/api/user-data/${me}`, jwt, { name: `fwd3-${Date.now()}` });
+
+  for (const to of [first, `${second}@bmail.bos`]) {
+    assert.equal((await req("POST", `/api/bmail/${them}`, theirs, { to, subject: to, body: "" })).statusCode, 201);
+  }
+  const { messages } = (await req("GET", `/api/bmail/${me}/inbox`, jwt)).json();
+  assert.deepEqual(messages.map((message) => message.to), [`${second}@bmail.bos`, first]);
+});
