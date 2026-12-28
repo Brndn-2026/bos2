@@ -145,7 +145,7 @@ export async function createBMessage(pool) {
       return rows.map(({ bmail }) => ({ bmail }));
     },
 
-    async createConversation(email, addresses, name) {
+        async createConversation(email, addresses, name) {
       const resolved = new Map();
 
       for (const address of addresses) {
@@ -159,7 +159,7 @@ export async function createBMessage(pool) {
       if (resolved.size === 0) return null;
 
       const participants = [...new Set([email, ...resolved.keys()])].sort();
-      const group = participants.length > 2;
+      const group = Boolean(name?.trim()) || participants.length > 2;
 
       if (!group) {
         const [a, b] = participants;
@@ -184,7 +184,12 @@ export async function createBMessage(pool) {
           [id, participants],
         );
 
-        return { id: Number(id), members: await members(id) };
+        return {
+          id: Number(id),
+          kind: "direct",
+          name: null,
+          members: await members(id),
+        };
       }
 
       const client = await pool.connect();
@@ -192,12 +197,14 @@ export async function createBMessage(pool) {
       try {
         await client.query("BEGIN");
 
+        const groupName = name?.trim() || "New group";
+
         const { rows } = await client.query(
           `INSERT INTO bos_bmessage_conversations
              (kind, name, created_by)
            VALUES ('group', $1, $2)
            RETURNING id`,
-          [name?.trim() || "New group", email],
+          [groupName, email],
         );
 
         const id = rows[0].id;
@@ -210,7 +217,12 @@ export async function createBMessage(pool) {
 
         await client.query("COMMIT");
 
-        return { id: Number(id), members: await members(id) };
+        return {
+          id: Number(id),
+          kind: "group",
+          name: groupName,
+          members: await members(id),
+        };
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -218,6 +230,7 @@ export async function createBMessage(pool) {
         client.release();
       }
     },
+
 
     async listConversations(email) {
       const { rows } = await pool.query(
