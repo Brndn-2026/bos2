@@ -1911,7 +1911,7 @@ if (bmessage) {
             const reqId = ++bm.searchRequest;
             const trimmed = query.trim();
 
-            if (!trimmed) {
+            if (trimmed.length < 2) {
                 container.replaceChildren();
                 return;
             }
@@ -1943,21 +1943,26 @@ if (bmessage) {
         }
 
         async function bmStartDirectChat(address) {
-            const created = await bmRequest("/conversations", {
-                method: "POST",
-                body: JSON.stringify({
-                    kind: "direct",
-                    members: new Array(address)
-                })
-            });
+            try {
+                const created = await bmRequest("/conversations", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        kind: "direct",
+                        participants: new Array(address)
+                    })
+                });
 
-            bm.tab = "direct";
-            bmChatsTab?.classList.add("active");
-            bmGroupsTab?.classList.remove("active");
+                bm.tab = "direct";
+                bmChatsTab?.classList.add("active");
+                bmGroupsTab?.classList.remove("active");
 
-            await loadBMessageConversations();
-            if (created?.conversation?.id) {
-                openBMessageConversation(created.conversation.id);
+                await loadBMessageConversations();
+                if (created?.conversation?.id) {
+                    openBMessageConversation(created.conversation.id);
+                }
+            } catch (error) {
+                console.error("BMessage DM error:", error);
+                bmStatus(error.message);
             }
         }
 
@@ -2045,9 +2050,9 @@ if (bmessage) {
 
         bmGroupSubmitBtn?.addEventListener("click", async () => {
             const name = bmGroupName?.value.trim() || "";
-            const members = Array.from(bm.selectedGroupMembers);
+            const participants = Array.from(bm.selectedGroupMembers);
 
-            if (!name || members.length === 0) return;
+            if (!name || participants.length === 0) return;
 
             bmGroupSubmitBtn.disabled = true;
             try {
@@ -2056,7 +2061,7 @@ if (bmessage) {
                     body: JSON.stringify({
                         kind: "group",
                         name,
-                        members
+                        participants
                     })
                 });
 
@@ -2069,6 +2074,7 @@ if (bmessage) {
                     openBMessageConversation(created.conversation.id);
                 }
             } catch (error) {
+                console.error("BMessage group error:", error);
                 bmStatus(error.message);
             } finally {
                 bmGroupSubmitBtn.disabled = false;
