@@ -1788,7 +1788,7 @@ if (bmessage) {
             }
         };
 
-        // ==================================
+                // ==================================
         // 52. RENDER & OPEN CONVERSATION
         // ==================================
 
@@ -1800,7 +1800,7 @@ if (bmessage) {
                 item.className = "bmessage-message";
 
                 const sender = document.createElement("strong");
-                sender.textContent = msg.sender || msg.from || "Unknown";
+                sender.textContent = msg.sender || "Unknown";
 
                 const time = document.createElement("small");
                 time.textContent = msg.createdAt
@@ -1826,6 +1826,7 @@ if (bmessage) {
             bmRenderConversations();
             bmShowView("chat");
             bmStatus("Loading...");
+            if (bmTyping) bmTyping.textContent = "";
 
             const conv = bm.conversations.find(c => String(c.id) === bm.current);
             if (conv) {
@@ -1834,7 +1835,7 @@ if (bmessage) {
                 }
                 if (bmChatMembers) {
                     const members = Array.isArray(conv.members)
-                        ? conv.members.map(m => m.bmail || m).join(", ")
+                        ? conv.members.map(m => m.bmail).join(", ")
                         : "";
                     bmChatMembers.textContent =
                         conv.kind === "group" ? members : "";
@@ -1851,9 +1852,15 @@ if (bmessage) {
                 if (reqId !== bm.conversationRequest) return;
 
                 bm.messages = Array.isArray(data.messages)
-                    ? data.messages : new Array();
+                    ? data.messages
+                    : new Array();
                 bmRenderMessages();
                 bmStatus("");
+
+                bmRequest(
+                    `/conversations/${encodeURIComponent(id)}/read`,
+                    { method: "POST" }
+                ).catch(() => {});
             } catch (error) {
                 if (reqId === bm.conversationRequest) {
                     bmStatus(error.message);
@@ -1862,8 +1869,33 @@ if (bmessage) {
         }
 
         // ==================================
-        // 53. SEND MESSAGE
+        // 53. SEND MESSAGE & TYPING
         // ==================================
+
+        let bmTypingTimeout = null;
+
+        bmTextarea.addEventListener("input", () => {
+            if (!bm.current || bm.socket?.readyState !== WebSocket.OPEN) return;
+
+            bm.socket.send(
+                JSON.stringify({
+                    type: "typing:start",
+                    conversationId: Number(bm.current)
+                })
+            );
+
+            clearTimeout(bmTypingTimeout);
+            bmTypingTimeout = setTimeout(() => {
+                if (bm.socket?.readyState === WebSocket.OPEN && bm.current) {
+                    bm.socket.send(
+                        JSON.stringify({
+                            type: "typing:stop",
+                            conversationId: Number(bm.current)
+                        })
+                    );
+                }
+            }, 2000);
+        });
 
         bmForm.addEventListener("submit", async event => {
             event.preventDefault();
@@ -1874,7 +1906,7 @@ if (bmessage) {
             if (sendBtn) sendBtn.disabled = true;
 
             try {
-                const data = await bmRequest(
+                const message = await bmRequest(
                     `/conversations/${encodeURIComponent(bm.current)}/messages`,
                     {
                         method: "POST",
@@ -1883,11 +1915,9 @@ if (bmessage) {
                 );
 
                 bmTextarea.value = "";
-                if (data?.message) {
-                    bm.messages.push(data.message);
+                if (message?.id && !bm.messages.some(m => m.id === message.id)) {
+                    bm.messages.push(message);
                     bmRenderMessages();
-                } else {
-                    await openBMessageConversation(bm.current);
                 }
             } catch (error) {
                 bmStatus(error.message);
@@ -1942,7 +1972,7 @@ if (bmessage) {
             }
         }
 
-                async function bmStartDirectChat(address) {
+        async function bmStartDirectChat(address) {
             try {
                 const created = await bmRequest("/conversations", {
                     method: "POST",
@@ -1956,15 +1986,14 @@ if (bmessage) {
                 bmGroupsTab?.classList.remove("active");
 
                 await loadBMessageConversations();
-                if (created?.conversation?.id) {
-                    openBMessageConversation(created.conversation.id);
+                if (created?.id) {
+                    openBMessageConversation(created.id);
                 }
             } catch (error) {
                 console.error("BMessage DM error:", error);
                 bmStatus(error.message);
             }
         }
-
 
         bmSearch.addEventListener("input", () => {
             bmSearchUsers(bmSearch.value, bmSearchResults, async address => {
@@ -2048,7 +2077,7 @@ if (bmessage) {
             );
         });
 
-                bmGroupSubmitBtn?.addEventListener("click", async () => {
+        bmGroupSubmitBtn?.addEventListener("click", async () => {
             const name = bmGroupName?.value.trim() || "";
             const participants = Array.from(bm.selectedGroupMembers);
 
@@ -2069,8 +2098,8 @@ if (bmessage) {
                 bmChatsTab?.classList.remove("active");
 
                 await loadBMessageConversations();
-                if (created?.conversation?.id) {
-                    openBMessageConversation(created.conversation.id);
+                if (created?.id) {
+                    openBMessageConversation(created.id);
                 }
             } catch (error) {
                 console.error("BMessage group error:", error);
@@ -2080,9 +2109,8 @@ if (bmessage) {
             }
         });
 
-
         // ==================================
-        // 56. WEBSOCKET CONNECTION
+        // 56. WEBSOCKET CONNECTION (TICKET)
         // ==================================
 
         connectBMessageSocket = async function () {
@@ -2095,8 +2123,10 @@ if (bmessage) {
             }
 
             try {
-                const { user, headers } = await signedIn();
-                const token = headers.Authorization.replace("Bearer ", "");
+                const { ticket } = await bmRequest("/socket-ticket", {
+                    method: "POST"
+                });
+
                 const wsProto = location.protocol.startsWith("https")
                     ? "wss:"
                     : "ws:";
@@ -2105,22 +2135,59 @@ if (bmessage) {
                     : wsProto + "//" + location.host;
 
                 bm.socket = new WebSocket(
-                    `${wsBase}/api/bmessage/${user}/ws?token=${encodeURIComponent(token)}`
+                    `${wsBase}/api/bmessage/ws?ticket=${encodeURIComponent(ticket)}`
                 );
 
-                bm.socket.addEventListener("message", event => {
+                bm.socket.addEventListener("message", async event => {
                     try {
                         const payload = JSON.parse(event.data);
-                        if (
-                            payload.type === "message" &&
-                            String(payload.conversationId) === bm.current
+
+                        if (payload.type === "message:new") {
+                            if (String(payload.conversationId) === bm.current) {
+                                if (
+                                    payload.message &&
+                                    !bm.messages.some(
+                                        m => m.id === payload.message.id
+                                    )
+                                ) {
+                                    bm.messages.push(payload.message);
+                                    bmRenderMessages();
+                                }
+                                bmRequest(
+                                    `/conversations/${encodeURIComponent(bm.current)}/read`,
+                                    { method: "POST" }
+                                ).catch(() => {});
+                            }
+                            await loadBMessageConversations();
+                        } else if (
+                            payload.type === "typing:start" &&
+                            String(payload.conversationId) === bm.current &&
+                            bmTyping
                         ) {
-                            bm.messages.push(payload.message);
-                            bmRenderMessages();
+                            bmTyping.textContent = `${payload.bmail} is typing...`;
+                        } else if (
+                            payload.type === "typing:stop" &&
+                            String(payload.conversationId) === bm.current &&
+                            bmTyping
+                        ) {
+                            bmTyping.textContent = "";
+                        } else if (
+                            payload.type === "conversation:created" ||
+                            payload.type === "conversation:renamed" ||
+                            payload.type === "conversation:deleted" ||
+                            payload.type === "member:added" ||
+                            payload.type === "member:removed" ||
+                            payload.type === "member:left"
+                        ) {
+                            await loadBMessageConversations();
                         }
                     } catch (err) {
                         console.error("WS parse error:", err);
                     }
+                });
+
+                bm.socket.addEventListener("close", () => {
+                    bm.socket = null;
                 });
             } catch (error) {
                 console.error("BMessage socket:", error);
@@ -2140,3 +2207,4 @@ openSection2("General");
 console.log("BOS Desktop loaded successfully.");
 
 });
+
