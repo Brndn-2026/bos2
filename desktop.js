@@ -1942,12 +1942,11 @@ if (bmessage) {
             }
         }
 
-        async function bmStartDirectChat(address) {
+                async function bmStartDirectChat(address) {
             try {
                 const created = await bmRequest("/conversations", {
                     method: "POST",
                     body: JSON.stringify({
-                        kind: "direct",
                         participants: new Array(address)
                     })
                 });
@@ -1965,6 +1964,7 @@ if (bmessage) {
                 bmStatus(error.message);
             }
         }
+
 
         bmSearch.addEventListener("input", () => {
             bmSearchUsers(bmSearch.value, bmSearchResults, async address => {
@@ -2048,7 +2048,7 @@ if (bmessage) {
             );
         });
 
-        bmGroupSubmitBtn?.addEventListener("click", async () => {
+                bmGroupSubmitBtn?.addEventListener("click", async () => {
             const name = bmGroupName?.value.trim() || "";
             const participants = Array.from(bm.selectedGroupMembers);
 
@@ -2059,7 +2059,6 @@ if (bmessage) {
                 const created = await bmRequest("/conversations", {
                     method: "POST",
                     body: JSON.stringify({
-                        kind: "group",
                         name,
                         participants
                     })
@@ -2080,6 +2079,7 @@ if (bmessage) {
                 bmGroupSubmitBtn.disabled = false;
             }
         });
+
 
         // ==================================
         // 56. WEBSOCKET CONNECTION
