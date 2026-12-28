@@ -174,11 +174,11 @@ export function registerBMessage(app, { store, authorize, errors, security }) {
         conversationId: result.id,
       });
 
-      return reply.code(201).send({
+            return reply.code(201).send({
         ...result,
         members: result.members.map(({ bmail, role, joinedAt }) => ({
           bmail,
-          role,
+          role: role || "member",
           joinedAt,
         })),
       });

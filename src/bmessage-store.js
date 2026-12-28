@@ -95,18 +95,21 @@ export async function createBMessage(pool) {
     return rows[0] ?? null;
   }
 
-  async function members(conversationId) {
+    async function members(conversationId) {
     const { rows } = await pool.query(
-      `SELECT u.email, u.bmail
+      `SELECT m.email,
+              u.bmail,
+              COALESCE(m.role, 'member') AS role,
+              m.joined_at AS "joinedAt"
        FROM bos_bmessage_members m
-       JOIN bos_users u USING (email)
+       JOIN bos_users u ON u.email = m.email
        WHERE m.conversation_id = $1
-       ORDER BY m.joined_at`,
+       ORDER BY m.joined_at ASC`,
       [conversationId],
     );
-
     return rows;
   }
+  
 
   async function isMember(email, conversationId) {
     const { rowCount } = await pool.query(
