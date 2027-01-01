@@ -8,15 +8,17 @@ import { registerRoles } from "./roles.js";
 import { ApiError, EmailParams, Health, RegisterBody, RenameBody, UserData } from "./schemas.js";
 import fastifyWebsocket from "@fastify/websocket";
 import { registerBMessage } from "./bmessage.js";
+import { registerSearch } from "./search.js";
+import { registerSites } from "./sites.js";
 
 // The BOS web pages. Listed one by one so source and repo files are never served.
-const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css"];
+const PAGES = ["index.html", "login.html", "firsttimesignin.html", "desktop.html", "desktop.js", "desktop.css", "velo.html", "velo-studio.html", "velo-marketplace.html"];
 
 // The BOS pages hosted somewhere else, which call this API from the browser.
 // Port 5500 is VS Code Live Server.
 const ORIGINS = ["https://bos2.onrender.com", "http://localhost:5500", "http://127.0.0.1:5500"];
 
-export async function buildApp({ store, verify, logger = false }) {
+export async function buildApp({ store, search, verify, logger = false }) {
   const app = Fastify({
     // Log the route pattern, not the URL: URLs here contain email addresses.
     logger: logger
@@ -27,7 +29,7 @@ export async function buildApp({ store, verify, logger = false }) {
 
   await app.register(fastifyCors, {
     origin: ORIGINS,
-    methods: ["GET", "HEAD", "POST", "PATCH", "DELETE"],
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Authorization", "Content-Type"],
   });
 
@@ -137,6 +139,8 @@ export async function buildApp({ store, verify, logger = false }) {
   registerBMessage(app, { store, authorize, errors, security });
   registerBmail(app, { store, authorize, errors, security });
   registerRoles(app, { store, authorize, errors, security });
+  registerSearch(app, { search });
+  registerSites(app, { search, authorize, security });
 
   app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger());
 

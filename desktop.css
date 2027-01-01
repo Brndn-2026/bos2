@@ -100,7 +100,8 @@ body {
     color: rgba(255, 255, 255, 0.85);
 }
 
-.desktop-content button {
+.desktop-content button,
+.desktop-content .desktop-app-link {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -114,9 +115,11 @@ body {
     font-size: 0.85rem;
     cursor: pointer;
     transition: 0.15s ease;
+    text-decoration: none;
 }
 
-.desktop-content button:hover {
+.desktop-content button:hover,
+.desktop-content .desktop-app-link:hover {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.2);
 }

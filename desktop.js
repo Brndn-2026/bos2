@@ -1582,9 +1582,6 @@ document.querySelector(".logout-button")
 // 47. BMESSAGE - INITIALIZATION
 // ==========================================
 
-let loadBMessageConversations = null;
-let connectBMessageSocket = null;
-
 if (bmessage) {
 
     // ======================================

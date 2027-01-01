@@ -80,6 +80,7 @@ test("registers once, then returns the stored record", async () => {
 
 test("serves the pages but not the source", async () => {
   assert.equal((await app.inject("/desktop.html")).statusCode, 200);
+  assert.equal((await app.inject("/velo.html")).statusCode, 200);
   for (const url of ["/package.json", "/src/server.js", "/ISSUES.txt", "/.github/copilot-memories.jsonl"]) {
     assert.equal((await app.inject(url)).statusCode, 404, url);
   }
