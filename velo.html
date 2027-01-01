@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Velo Browser</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #10131a;
+            color: #f3f5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 18px 24px 12px;
+            background: #191e29;
+            border-bottom: 1px solid #303747;
+        }
+
+        h1 {
+            margin: 0 0 14px;
+            font-size: 1.25rem;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+        }
+
+        input,
+        button,
+        .open-tab {
+            min-height: 42px;
+            border: 1px solid #414b60;
+            border-radius: 7px;
+            font: inherit;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 12px;
+            background: #0e1118;
+            color: inherit;
+        }
+
+        button,
+        .open-tab {
+            padding: 8px 14px;
+            background: #263248;
+            color: inherit;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        button:hover,
+        .open-tab:hover {
+            background: #344563;
+        }
+
+        #status {
+            min-height: 1.4em;
+            margin: 8px 0 0;
+            color: #bbc5d8;
+            font-size: 0.875rem;
+        }
+
+        iframe {
+            flex: 1;
+            width: 100%;
+            min-height: 0;
+            border: 0;
+            background: #fff;
+        }
+
+        #search-results {
+            flex: 1;
+            width: min(900px, 100%);
+            margin: 0 auto;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        #search-results h2 {
+            margin: 0 0 18px;
+            font-size: 1.15rem;
+        }
+
+        #result-list {
+            display: grid;
+            gap: 14px;
+            list-style: none;
+            padding: 0;
+        }
+
+        #result-list li {
+            padding: 16px;
+            border: 1px solid #303747;
+            border-radius: 8px;
+            background: #191e29;
+        }
+
+        #result-list a {
+            color: #a9c5ff;
+            font-size: 1.05rem;
+        }
+
+        #result-list p {
+            margin: 8px 0 0;
+            color: #c4cada;
+            line-height: 1.5;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 560px) {
+            header {
+                padding: 14px;
+            }
+
+            form {
+                flex-wrap: wrap;
+            }
+
+            input {
+                flex-basis: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Velo Browser</h1>
+        <form id="navigate-form">
+            <input id="address" type="text" inputmode="url"
+                   placeholder="Search published Velo pages or enter a URL" autocomplete="url"
+                   aria-label="Website address or search" required>
+            <button type="submit">Go</button>
+            <button id="reload" type="button">Reload</button>
+            <button id="open-full-page" type="button">Open full page</button>
+            <a id="open-tab" class="open-tab" href="about:blank"
+               target="_blank" rel="noopener noreferrer">Open in new tab</a>
+            <a class="open-tab" href="velo-studio.html">Velo Studio</a>
+            <a class="open-tab" href="velo-marketplace.html">Marketplace</a>
+        </form>
+        <p id="status" role="status">Search published Velo pages with words or velo://search?q=words. Use “Open full page” for sites that block embedding.</p>
+    </header>
+    <iframe id="browser-frame" title="Velo webpage" referrerpolicy="no-referrer"
+            src="about:blank" hidden></iframe>
+    <main id="search-results" hidden>
+        <h2>Velo search results</h2>
+        <p id="search-message" role="status"></p>
+        <ul id="result-list"></ul>
+    </main>
+    <script>
+        const form = document.getElementById("navigate-form");
+        const address = document.getElementById("address");
+        const frame = document.getElementById("browser-frame");
+        const openTab = document.getElementById("open-tab");
+        const status = document.getElementById("status");
+        const searchResults = document.getElementById("search-results");
+        const searchMessage = document.getElementById("search-message");
+        const resultList = document.getElementById("result-list");
+        const apiBase = location.hostname === "bos2.onrender.com" || location.port === "5500"
+            ? "https://bos-test-production.up.railway.app"
+            : "";
+
+        function veloSearchQuery(text) {
+            if (/^velo:\/\/search(?:[/?#]|$)/i.test(text)) {
+                const searchUrl = new URL(text.replace(/^velo:/i, "https:"));
+                return searchUrl.searchParams.get("q") || searchUrl.pathname.slice(1);
+            }
+
+            if (!/[./:]/.test(text) && !/^velo:/i.test(text)) {
+                return text;
+            }
+
+            return /\s/.test(text) ? text : null;
+        }
+
+        async function searchVelo(query) {
+            frame.hidden = true;
+            searchResults.hidden = false;
+            resultList.replaceChildren();
+            searchMessage.textContent = "Searching published Velo pages...";
+
+            try {
+                const response = await fetch(
+                    `${apiBase}/api/search?q=${encodeURIComponent(query)}`,
+                );
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || "Velo search is unavailable.");
+                }
+
+                if (!data.results.length) {
+                    searchMessage.textContent = "No published Velo pages matched your search.";
+                    return;
+                }
+
+                searchMessage.textContent = `${data.results.length} result(s)`;
+                for (const result of data.results) {
+                    const item = document.createElement("li");
+                    const link = document.createElement("a");
+                    link.href = result.url;
+                    link.textContent = result.title;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+
+                    const snippet = document.createElement("p");
+                    snippet.textContent = result.snippet;
+
+                    item.append(link, snippet);
+                    resultList.appendChild(item);
+                }
+            } catch (error) {
+                searchMessage.textContent = error.message;
+            }
+        }
+
+        async function navigate(value) {
+            let text = value.trim();
+            if (!text) return;
+
+            const searchQuery = veloSearchQuery(text);
+            if (searchQuery !== null) {
+                const query = searchQuery.trim();
+                if (query.length < 2) {
+                    status.textContent = "Enter at least 2 characters to search.";
+                    return;
+                }
+                status.textContent = `Searching Velo for “${query}”…`;
+                await searchVelo(query);
+                return;
+            }
+
+            if (/^velo:\/\//i.test(text)) {
+                text = text.slice("velo://".length);
+            }
+
+            let target;
+            if (/^https?:\/\//i.test(text) || /^[a-z][a-z\d+.-]*:\/\//i.test(text)) {
+                target = text;
+            } else {
+                target = `https://${text}`;
+            }
+
+            try {
+                const url = new URL(target);
+                if (url.protocol !== "http:" && url.protocol !== "https:") {
+                    throw new Error("Only web addresses using HTTP or HTTPS are supported.");
+                }
+
+                address.value = url.href;
+                openTab.href = url.href;
+                frame.src = url.href;
+                frame.hidden = false;
+                searchResults.hidden = true;
+                status.textContent = "If the page is blocked here, open it full page or in a new tab.";
+            } catch (error) {
+                status.textContent = error.message || "Enter a valid website address.";
+            }
+        }
+
+        form.addEventListener("submit", event => {
+            event.preventDefault();
+            navigate(address.value);
+        });
+
+        document.getElementById("reload").addEventListener("click", () => {
+            if (frame.src) frame.src = frame.src;
+        });
+
+        document.getElementById("open-full-page").addEventListener("click", () => {
+            window.location.assign(openTab.href);
+        });
+
+        openTab.href = frame.src;
+    </script>
+</body>
+</html>

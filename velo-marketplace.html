@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Velo Marketplace</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #10131a;
+            color: #f3f5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            margin: 0 auto 0 0;
+        }
+
+        a {
+            color: #a9c5ff;
+        }
+
+        button {
+            padding: 9px 14px;
+            border: 1px solid #414b60;
+            border-radius: 7px;
+            background: #263248;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        #sites {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 14px;
+            padding: 0;
+            list-style: none;
+        }
+
+        #sites li {
+            padding: 18px;
+            border: 1px solid #303747;
+            border-radius: 9px;
+            background: #191e29;
+        }
+
+        #sites h2 {
+            margin: 0 0 10px;
+            font-size: 1.15rem;
+        }
+
+        #sites p {
+            color: #c4cada;
+        }
+
+        #status {
+            min-height: 1.5em;
+            color: #bbc5d8;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="velo.html">Velo</a>
+        <h1>Velo Marketplace</h1>
+        <a href="velo-studio.html">Create a site</a>
+        <button id="refresh" type="button">Refresh</button>
+    </header>
+    <p id="status" role="status">Loading published sites…</p>
+    <ul id="sites"></ul>
+    <script>
+        const apiBase = location.hostname === "bos2.onrender.com" || location.port === "5500"
+            ? "https://bos-test-production.up.railway.app"
+            : "";
+        const status = document.getElementById("status");
+        const sitesList = document.getElementById("sites");
+
+        async function loadSites() {
+            status.textContent = "Loading published sites…";
+            sitesList.replaceChildren();
+
+            try {
+                const response = await fetch(`${apiBase}/api/sites`);
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "Marketplace is unavailable.");
+
+                if (data.sites.length === 0) {
+                    status.textContent = "No published sites yet. Create one in Velo Studio.";
+                    return;
+                }
+
+                status.textContent = `${data.sites.length} published site(s)`;
+                for (const site of data.sites) {
+                    const item = document.createElement("li");
+                    const heading = document.createElement("h2");
+                    const link = document.createElement("a");
+                    link.href = site.url;
+                    link.textContent = site.name;
+                    heading.appendChild(link);
+
+                    const details = document.createElement("p");
+                    details.textContent = `${site.pageCount} page(s)`;
+                    item.append(heading, details);
+                    sitesList.appendChild(item);
+                }
+            } catch (error) {
+                status.textContent = error.message;
+            }
+        }
+
+        document.getElementById("refresh").addEventListener("click", loadSites);
+        loadSites();
+    </script>
+</body>
+</html>

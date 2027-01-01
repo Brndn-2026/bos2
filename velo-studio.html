@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>Velo Studio</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #10131a;
+            color: #f3f5fa;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 14px 22px;
+            background: #191e29;
+            border-bottom: 1px solid #303747;
+        }
+
+        header a {
+            color: #a9c5ff;
+        }
+
+        h1,
+        h2,
+        p {
+            margin-top: 0;
+        }
+
+        header h1 {
+            margin: 0 auto 0 0;
+            font-size: 1.25rem;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(320px, 1fr) minmax(320px, 1fr);
+            gap: 24px;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        form,
+        .preview-panel {
+            min-width: 0;
+            padding: 20px;
+            border: 1px solid #303747;
+            border-radius: 10px;
+            background: #191e29;
+        }
+
+        label {
+            display: grid;
+            gap: 7px;
+            margin: 14px 0;
+            color: #c4cada;
+            font-size: 0.9rem;
+        }
+
+        input,
+        textarea,
+        button {
+            border: 1px solid #414b60;
+            border-radius: 7px;
+            font: inherit;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            background: #0e1118;
+            color: inherit;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        button {
+            padding: 9px 14px;
+            background: #263248;
+            color: inherit;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #344563;
+        }
+
+        button:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
+
+        .site-page {
+            margin: 16px 0;
+            padding: 14px;
+            border: 1px solid #303747;
+            border-radius: 8px;
+        }
+
+        .page-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .page-heading h3 {
+            margin: 0;
+        }
+
+        .remove-page {
+            padding: 5px 9px;
+        }
+
+        .color-input {
+            width: 64px;
+            height: 42px;
+            padding: 3px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .publish-button {
+            background: #315bcb;
+        }
+
+        #status,
+        #published-link {
+            margin: 14px 0 0;
+            overflow-wrap: anywhere;
+        }
+
+        #status {
+            min-height: 1.5em;
+            color: #bbc5d8;
+        }
+
+        #published-link a {
+            color: #a9c5ff;
+        }
+
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #preview {
+            flex: 1;
+            width: 100%;
+            min-height: 500px;
+            border: 1px solid #414b60;
+            border-radius: 7px;
+            background: #fff;
+        }
+
+        @media (max-width: 760px) {
+            header {
+                padding: 12px;
+                gap: 10px;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+                padding: 12px;
+            }
+
+            #preview {
+                min-height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="velo.html">Velo</a>
+        <a href="velo-marketplace.html">Marketplace</a>
+        <h1>Velo Studio</h1>
+        <span id="account-status">Checking sign-in…</span>
+        <a id="sign-in-link" href="login.html" hidden>Sign in</a>
+    </header>
+    <main class="layout">
+        <form id="site-form">
+            <h2>Create a site</h2>
+            <p>Build safe, text-based pages. Publishing makes them public and adds them to Velo Search.</p>
+            <label>Site name
+                <input id="site-name" maxlength="100" value="My Velo site" required>
+            </label>
+            <label>Site address
+                <input id="site-slug" maxlength="40" pattern="[a-z0-9][a-z0-9-]{1,39}"
+                       value="my-velo-site" autocomplete="off" required>
+            </label>
+            <label>Accent color
+                <input id="accent-color" class="color-input" type="color" value="#667bff">
+            </label>
+            <div class="page-heading">
+                <h3>Pages</h3>
+                <button id="add-page" type="button">Add page</button>
+            </div>
+            <div id="pages"></div>
+            <div class="actions">
+                <button class="publish-button" type="submit">Publish and index</button>
+                <button id="unpublish" type="button" hidden>Unpublish site</button>
+            </div>
+            <p id="status" role="status"></p>
+            <p id="published-link" hidden></p>
+        </form>
+        <section class="preview-panel">
+            <h2>Preview</h2>
+            <iframe id="preview" title="Site preview" sandbox=""></iframe>
+        </section>
+    </main>
+    <script type="module">
+        const AUTH_URL = "https://ep-green-truth-beefnfrj.neonauth.c-9.us-east-2.aws.neon.tech/neondb/auth";
+        const apiBase = location.hostname === "bos2.onrender.com" || location.port === "5500"
+            ? "https://bos-test-production.up.railway.app"
+            : "";
+        const siteForm = document.getElementById("site-form");
+        const siteName = document.getElementById("site-name");
+        const siteSlug = document.getElementById("site-slug");
+        const accentColor = document.getElementById("accent-color");
+        const pageList = document.getElementById("pages");
+        const status = document.getElementById("status");
+        const preview = document.getElementById("preview");
+        const publishedLink = document.getElementById("published-link");
+        const unpublishButton = document.getElementById("unpublish");
+        const accountStatus = document.getElementById("account-status");
+        const signInLink = document.getElementById("sign-in-link");
+        let auth;
+        let authEmail = null;
+        let publishedSlug = null;
+        let slugWasEdited = false;
+        let pageNumber = 0;
+
+        function escapeHtml(value) {
+            return value.replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        function makeLabel(text, className, value) {
+            const label = document.createElement("label");
+            label.textContent = text;
+            const input = document.createElement("input");
+            input.className = className;
+            input.value = value;
+            input.required = true;
+            input.maxLength = className === "page-slug" ? 40 : 120;
+            label.appendChild(input);
+            return label;
+        }
+
+        function addPage(initial = {}) {
+            pageNumber++;
+            const card = document.createElement("section");
+            card.className = "site-page";
+            const heading = document.createElement("div");
+            heading.className = "page-heading";
+            const title = document.createElement("h4");
+            title.textContent = `Page ${pageNumber}`;
+            const remove = document.createElement("button");
+            remove.className = "remove-page";
+            remove.type = "button";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => {
+                card.remove();
+                updatePreview();
+            });
+            heading.append(title, remove);
+
+            const slugLabel = makeLabel("Page address", "page-slug", initial.slug || (pageNumber === 1 ? "home" : `page-${pageNumber}`));
+            const titleLabel = makeLabel("Page title", "page-title", initial.title || (pageNumber === 1 ? "Home" : `Page ${pageNumber}`));
+            const contentLabel = document.createElement("label");
+            contentLabel.textContent = "Page text";
+            const content = document.createElement("textarea");
+            content.className = "page-content";
+            content.maxLength = 10000;
+            content.required = true;
+            content.value = initial.content || (pageNumber === 1 ? "Welcome to my Velo site." : "");
+            contentLabel.appendChild(content);
+            card.append(heading, slugLabel, titleLabel, contentLabel);
+            card.addEventListener("input", updatePreview);
+            pageList.appendChild(card);
+            updatePreview();
+        }
+
+        function pagesFromForm() {
+            return Array.from(pageList.querySelectorAll(".site-page"), card => ({
+                slug: card.querySelector(".page-slug").value.trim().toLowerCase(),
+                title: card.querySelector(".page-title").value.trim(),
+                content: card.querySelector(".page-content").value.trim()
+            }));
+        }
+
+        function updatePreview() {
+            const pages = pagesFromForm();
+            const page = pages.find(item => item.slug === "home") || pages[0];
+            if (!page) return;
+            preview.srcdoc = `<!doctype html><meta charset="utf-8"><style>
+                body{font-family:system-ui,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#172033}
+                h1{border-bottom:5px solid ${accentColor.value};padding-bottom:14px}
+                p{white-space:pre-wrap;line-height:1.6}
+                </style><h1>${escapeHtml(siteName.value)}</h1>
+                <h2>${escapeHtml(page.title)}</h2><p>${escapeHtml(page.content)}</p>`;
+        }
+
+        async function currentSession() {
+            if (!auth) throw new Error("Sign-in is unavailable.");
+            const session = await auth.getSession();
+            const token = session?.data?.session?.token;
+            const email = session?.data?.user?.email;
+            if (!token || !email) {
+                throw new Error("Sign in with a verified BOS account first.");
+            }
+            return { token, email };
+        }
+
+        function siteApiUrl(email, slug) {
+            return `${apiBase}/api/sites/${encodeURIComponent(email)}/${encodeURIComponent(slug)}`;
+        }
+
+        document.getElementById("add-page").addEventListener("click", () => addPage());
+        accentColor.addEventListener("input", updatePreview);
+        siteName.addEventListener("input", () => {
+            if (!slugWasEdited) {
+                siteSlug.value = siteName.value.toLowerCase()
+                    .replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-|-$/g, "")
+                    .slice(0, 40);
+            }
+            updatePreview();
+        });
+        siteSlug.addEventListener("input", () => {
+            slugWasEdited = true;
+            siteSlug.value = siteSlug.value.toLowerCase();
+        });
+
+        siteForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const slug = siteSlug.value.trim().toLowerCase();
+            const pages = pagesFromForm();
+            const pageSlugs = pages.map(page => page.slug);
+            if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)) {
+                status.textContent = "Site address must be 2–40 lowercase letters, numbers, or hyphens.";
+                return;
+            }
+            if (!pageSlugs.includes("home") || new Set(pageSlugs).size !== pageSlugs.length) {
+                status.textContent = "Add one page with the address “home” and make every page address unique.";
+                return;
+            }
+            if (publishedSlug && publishedSlug !== slug) {
+                status.textContent = "Unpublish the current address before publishing under a different address.";
+                return;
+            }
+
+            status.textContent = "Publishing and indexing the pages…";
+            try {
+                const { token, email } = await currentSession();
+                authEmail = email;
+                const response = await fetch(siteApiUrl(email, slug), {
+                    method: "PUT",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        name: siteName.value.trim(),
+                        accentColor: accentColor.value,
+                        pages
+                    })
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.error || "Publish failed.");
+
+                publishedSlug = slug;
+                publishedLink.replaceChildren();
+                const link = document.createElement("a");
+                link.href = result.url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = result.url;
+                publishedLink.append("Published at ", link, ` (${result.pageCount} pages indexed)`);
+                publishedLink.hidden = false;
+                unpublishButton.hidden = false;
+                status.textContent = "Published. Velo Search can now find these pages.";
+            } catch (error) {
+                status.textContent = error.message;
+            }
+        });
+
+        unpublishButton.addEventListener("click", async () => {
+            if (!publishedSlug) return;
+            status.textContent = "Unpublishing…";
+            try {
+                const { token, email } = await currentSession();
+                const response = await fetch(siteApiUrl(email, publishedSlug), {
+                    method: "DELETE",
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (!response.ok) {
+                    const result = await response.json();
+                    throw new Error(result.error || "Unpublish failed.");
+                }
+
+                publishedSlug = null;
+                publishedLink.hidden = true;
+                unpublishButton.hidden = true;
+                status.textContent = "Site unpublished and removed from Velo Search.";
+            } catch (error) {
+                status.textContent = error.message;
+            }
+        });
+
+        document.getElementById("add-page").click();
+
+        try {
+            const { createAuthClient } = await import("https://esm.sh/@neon/auth");
+            auth = createAuthClient(AUTH_URL);
+            const session = await auth.getSession();
+            authEmail = session?.data?.user?.email ?? null;
+            accountStatus.textContent = authEmail || "Sign in required";
+            signInLink.hidden = Boolean(authEmail);
+        } catch (error) {
+            accountStatus.textContent = "Sign-in unavailable";
+            signInLink.hidden = false;
+            status.textContent = error.message;
+        }
+    </script>
+</body>
+</html>
