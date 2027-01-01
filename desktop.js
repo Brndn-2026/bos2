@@ -239,11 +239,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         ".maximize-text-editor-button"
     );
 
-    document.querySelector(".file-explorer-desktop-icon")
+    document.querySelector(".file-explorer-button")
         ?.addEventListener("click", () => openapp("file-explorer"));
 
-    document.querySelector(".settings-desktop-icon")
-        ?.addEventListener("click", () => openapp("settings"));
+    document.querySelectorAll(".settings-button")
+        .forEach(button => {
+            button.addEventListener("click", () => openapp("settings"));
+        });
 
     document.querySelector(".text-editor-desktop-icon")
         ?.addEventListener("click", () => openapp("text-editor"));
